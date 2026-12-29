@@ -262,6 +262,73 @@
           width: 125px;
         }
       }
+      body {
+        background: #191b20;
+      }
+      #hint {
+        display: none;
+      }
+      .inside #hint {
+        display: inline;
+        margin-right: 13px;
+      }
+      .inside button:not(#action):not(#cycle):not(#inspection),
+      .inside #loc,
+      .inside footer {
+        color: #fff;
+        background: #17181dcc;
+        backdrop-filter: blur(18px);
+        box-shadow:
+          0 3px 14px #0002,
+          inset 0 0 0 1px #ffffff38;
+      }
+      .inside #loc svg {
+        color: #f79f8b;
+      }
+      .inside footer kbd {
+        background: #ffffff1a;
+        color: #fff;
+        border-color: #ffffff33;
+      }
+      .inside footer {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .inside #view {
+        color: #ffc1ad !important;
+      }
+      .inside canvas {
+        cursor: grab;
+      }
+      .inside canvas:active {
+        cursor: grabbing;
+      }
+      @media (max-width: 370px) {
+        header {
+          gap: 4px;
+          left: 7px;
+          right: 7px;
+        }
+        #loc {
+          padding: 0 10px;
+        }
+        button {
+          width: 39px;
+          height: 39px;
+        }
+      }
+      @media (pointer: coarse) {
+        .inside #pad:after {
+          content: "왼쪽 이동 · 오른쪽 시선";
+          font-size: 12px;
+          color: white;
+          text-shadow: 0 1px 4px #000;
+          display: block;
+          width: 160px;
+          position: absolute;
+          bottom: -24px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -276,7 +343,12 @@
           /></svg
         ><span id="room">거실</span>
       </div>
-      <button id="turn" title="시점 회전 (R)" aria-label="시점 회전">
+      <button id="view" title="1인칭 / 캐릭터 시점 (V)" aria-label="시점 전환">
+        <svg viewBox="0 0 24 24">
+          <path d="M2 12Q12-3 22 12Q12 27 2 12Z" />
+          <circle cx="12" cy="12" r="3.5" />
+        </svg></button
+      ><button id="turn" title="시점 회전 (R)" aria-label="시점 회전">
         <svg viewBox="0 0 24 24">
           <path d="M4 11a8 8 0 1 1 2.5 7M4 5v6h6" />
         </svg>
@@ -302,7 +374,8 @@
     ><button id="action" hidden><kbd>E</kbd><span></span></button>
     <footer>
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><b>이동</b><i></i
-      ><kbd>Shift</kbd><b>달리기</b><i></i><kbd>M</kbd><b>전체 보기</b>
+      ><span id="hint">드래그로 둘러보기</span> <kbd>V</kbd><b>시점</b><i></i
+      ><kbd>M</kbd><b>전체 보기</b>
     </footer>
     <div id="pad"><span></span></div>
     <script type="module" src="/game/main.js"></script>

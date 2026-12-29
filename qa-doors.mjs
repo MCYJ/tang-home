@@ -12,6 +12,8 @@ try {
   p.on("pageerror", (e) => console.log(e.message));
   await p.goto("http://127.0.0.1:5173");
   await p.waitForSelector("canvas", { timeout: 3500 });
+  await p.keyboard.press("v");
+  await p.waitForSelector("body:not(.inside)");
   const set = async (x, z) => {
     await p.evaluate(
       async ([x, z]) => {

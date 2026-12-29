@@ -79,7 +79,10 @@ export function batch(root) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     const key =
-      o.material.isMeshStandardMaterial && !o.material.map
+      o.material.isMeshStandardMaterial &&
+      !o.material.map &&
+      !o.material.metalness &&
+      o.material.side === T.FrontSide
         ? "solid"
         : o.material;
     if (!sets.has(key)) sets.set(key, []);

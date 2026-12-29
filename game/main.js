@@ -1,3 +1,4 @@
+import { interiorRenderer } from "./interior.js";
 import { inspect } from "./inspection.js";
 import { initDoors, updateDoors } from "./doors.js";
 import * as T from "three";
@@ -10,7 +11,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
-const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 70);
+const modelCamera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 70);
 scene.background = new T.Color(0xe9c4a6);
 const sun = new T.DirectionalLight(0xffead2, 2.05);
 sun.position.set(-3, 10, 6);
@@ -39,6 +40,19 @@ ground.receiveShadow = true;
 scene.add(ground);
 player.position.set(start[0], 0, start[1]);
 player.rotation.y = 0.34;
+const eye = new T.PerspectiveCamera(70, 1, 0.025, 26);
+const interior = interiorRenderer(renderer, eye);
+let camera = eye,
+  first = true,
+  azimuth = innerWidth < innerHeight ? 0.93 : 1.1,
+  tilt = -0.197,
+  look = null;
+const view = document.querySelector("#view");
+function switchView() {
+  first = !first;
+  if (overview) map.click();
+}
+view.onclick = switchView;
 const keys = new Set(),
   map = document.querySelector("#map"),
   room = document.querySelector("#room"),
@@ -58,9 +72,11 @@ let heading = 0.47,
 const turn = document.querySelector("#turn");
 turn.onclick = () => {
   if (overview) map.click();
-  goal += Math.PI / 2;
+  if (first) azimuth += Math.PI / 2;
+  else goal += Math.PI / 2;
 };
 onkeydown = (e) => {
+  if (e.code === "KeyV" && !e.repeat) switchView();
   if (e.code === "KeyM" && !e.repeat) map.click();
   if (e.code === "KeyR" && !e.repeat) turn.click();
   keys.add(e.code);
@@ -73,12 +89,22 @@ function release() {
   pad.firstElementChild.style.transform = "";
 }
 onblur = () => {
+  look = null;
   keys.clear();
   release();
 };
 const canvas = renderer.domElement;
-initDoors(player, camera, canvas);
+initDoors(player, () => camera, canvas);
 canvas.onpointerdown = (e) => {
+  if (
+    first &&
+    !overview &&
+    (e.pointerType === "mouse" || e.clientX > innerWidth * 0.45)
+  ) {
+    canvas.setPointerCapture(e.pointerId);
+    look = e;
+    return;
+  }
   if (stick) return;
   canvas.setPointerCapture(e.pointerId);
   stick = e;
@@ -90,6 +116,17 @@ canvas.onpointerdown = (e) => {
     "px";
 };
 canvas.onpointermove = (e) => {
+  if (look?.pointerId === e.pointerId) {
+    const sensitivity = 3.15 / Math.max(450, Math.min(innerHeight, innerWidth));
+    azimuth -= (e.clientX - look.clientX) * sensitivity;
+    tilt = T.MathUtils.clamp(
+      tilt - (e.clientY - look.clientY) * sensitivity,
+      -1.43,
+      1.33,
+    );
+    look = e;
+    return;
+  }
   if (stick?.pointerId !== e.pointerId) return;
   let x = e.clientX - stick.clientX,
     y = e.clientY - stick.clientY,
@@ -101,6 +138,7 @@ canvas.onpointermove = (e) => {
 };
 canvas.onlostpointercapture = (e) => {
   if (stick?.pointerId === e.pointerId) release();
+  if (look?.pointerId === e.pointerId) look = null;
 };
 const sound = document.querySelector("#sound");
 let audio;
@@ -144,15 +182,47 @@ onresize = () => renderer.setSize(innerWidth, innerHeight);
 onresize();
 const clock = new T.Clock();
 const held = (...codes) => Number(codes.some((c) => keys.has(c)));
+let lastActivity = 0,
+  stride = 0;
+function wake() {
+  lastActivity = performance.now();
+}
+for (const event of [
+  "pointerdown",
+  "pointerup",
+  "keydown",
+  "resize",
+  "focus",
+  "visibilitychange",
+  "webglcontextrestored",
+])
+  window.addEventListener(event, wake);
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.065);
+  const inside = first && !overview;
+  if (keys.size || stick || look || !inside) wake();
+  if (inside && performance.now() - lastActivity > 1550 && lastActivity !== 0)
+    return;
+  if (first) zoom = overview ? 1 : 0;
+  camera = inside ? eye : modelCamera;
+  player.visible = marker.visible = !inside;
+  document.body.classList.toggle("inside", inside);
+  view.setAttribute("aria-pressed", String(inside));
+  if (inside) {
+    azimuth += (held("KeyJ") - held("KeyL")) * dt * 1.85;
+    tilt = T.MathUtils.clamp(
+      tilt + (held("KeyI") - held("KeyK")) * dt * 1.35,
+      -1.43,
+      1.33,
+    );
+  }
   zoom += ((overview ? 1 : 0) - zoom) * (1 - Math.exp(-dt * 8));
   heading = T.MathUtils.damp(heading, goal, 10, dt);
   if (Math.abs(heading - goal) < 0.0001) {
     heading = goal = goal % (Math.PI * 2);
   }
   const signed = Math.atan2(Math.sin(heading), Math.cos(heading));
-  const yaw = signed * (1 - zoom),
+  const yaw = inside ? azimuth : signed * (1 - zoom),
     pitch = 0.68 + zoom * 0.57,
     c = Math.cos(yaw),
     s = Math.sin(yaw);
@@ -173,33 +243,53 @@ function frame() {
   animate(dt, clock.elapsedTime, k * Math.hypot(dx, dz));
   const label = roomAt(p.x, p.z);
   if (room.textContent !== label) room.textContent = label;
-  cutaway(p.x, p.z, zoom > 0.5, s, c);
-  const selected = updateDoors(p, dt, zoom > 0.5, s, c);
-  const aspect = innerWidth / innerHeight,
-    h =
-      T.MathUtils.lerp(
-        Math.max(5.15, 3.75 / aspect),
-        Math.max(8.6, 11.9 / aspect),
-        zoom,
-      ) / 2;
-  Object.assign(camera, {
-    left: -aspect * h,
-    right: aspect * h,
-    top: h,
-    bottom: -h,
-  });
-  camera.updateProjectionMatrix();
-  const target = new T.Vector3(p.x, 1.02, p.z).lerp(
-    new T.Vector3(3.625, 0.64, 3.25),
-    zoom,
-  );
-  camera.position
-    .set(s * Math.cos(pitch), Math.sin(pitch), c * Math.cos(pitch))
-    .multiplyScalar(20)
-    .add(target);
-  camera.lookAt(target);
-  marker.quaternion.copy(camera.quaternion);
-  renderer.render(scene, camera);
+  cutaway(p.x, p.z, zoom > 0.5, s, c, inside);
+  const selected = updateDoors(p, dt, zoom > 0.5, s, c, inside);
+  sun.visible = ground.visible = !inside;
+  renderer.shadowMap.enabled = !inside;
+  if (inside) {
+    eye.aspect = innerWidth / innerHeight;
+    eye.fov = T.MathUtils.clamp(77 - 12 * (eye.aspect - 1), 59, 88);
+    if (dx || dz) stride += dt * 8;
+    eye.position.set(p.x, 1.54 + Math.sin(stride) * 0.009, p.z);
+    eye.rotation.set(tilt, azimuth, 0, "YXZ");
+    eye.updateProjectionMatrix();
+    interior.draw();
+  } else {
+    interior.hide();
+    const aspect = innerWidth / innerHeight,
+      h =
+        T.MathUtils.lerp(
+          Math.max(5.15, 3.75 / aspect),
+          Math.max(8.6, 11.9 / aspect),
+          zoom,
+        ) / 2;
+    Object.assign(camera, {
+      left: -aspect * h,
+      right: aspect * h,
+      top: h,
+      bottom: -h,
+    });
+    camera.updateProjectionMatrix();
+    const target = new T.Vector3(p.x, 1.02, p.z).lerp(
+      new T.Vector3(3.625, 0.64, 3.25),
+      zoom,
+    );
+    camera.position
+      .set(s * Math.cos(pitch), Math.sin(pitch), c * Math.cos(pitch))
+      .multiplyScalar(20)
+      .add(target);
+    camera.lookAt(target);
+    marker.quaternion.copy(camera.quaternion);
+    renderer.render(scene, camera);
+  }
   inspect(renderer, overview ? null : selected);
 }
 renderer.setAnimationLoop(frame);
+setTimeout(wake, 0);
+if (import.meta.env.DEV)
+  window.pose = (a, t) => {
+    azimuth = a;
+    tilt = t;
+    wake();
+  };

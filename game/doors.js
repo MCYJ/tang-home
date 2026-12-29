@@ -18,7 +18,7 @@ const models = doors.map((d) => {
     w = d.length;
   const color = d.front ? 0x495b6d : 0xfaf4e6;
   if (d.slide) {
-    box(panel, w / 2, 1.112, 0, w - 0.048, 2.18, 0.031, 0x8fa4bc);
+    box(panel, w / 2, 1.112, 0, w - 0.048, 2.18, 0.031, 0x232637);
     for (const x of [0.041, w - 0.041])
       box(panel, x, 1.114, 0, 0.076, 2.22, 0.068, color);
     for (const y of [0.064, 2.193])
@@ -39,8 +39,14 @@ const models = doors.map((d) => {
     for (const side of [-1, 1]) {
       const metal = d.front ? 0xe8b869 : 0x887669;
       for (const x of [0.125, w - 0.125])
-        box(panel, x, 1.134, side * 0.042, 0.027, 1.882, 0.025, color);
-      for (const y of [0.198, 2.067])
+        box(panel, x, 0.984, side * 0.042, 0.025, 1.571, 0.021, color);
+      const arc = new T.Mesh(
+        new T.TorusGeometry(w * 0.5 - 0.125, 0.012, 8, 44, Math.PI),
+        new T.MeshStandardMaterial({ color }),
+      );
+      arc.position.set(w / 2, 1.769, side * 0.042);
+      panel.add(arc);
+      for (const y of [0.198])
         box(panel, w / 2, y, side * 0.042, w - 0.225, 0.028, 0.026, color);
       box(panel, w - 0.132, 0.962, side * 0.057, 0.079, 0.162, 0.035, metal);
       ball(panel, w - 0.132, 0.968, side * 0.087, 0.031, 0.034, 0.057, metal);
@@ -57,9 +63,17 @@ const cycle = document.querySelector("#cycle");
 let choice,
   manualAt,
   blockedUntil = 0;
+let gaze = null;
 function options(p) {
-  const door = nearestDoor(p),
-    list = nearbyStorage(p);
+  const facing = (d) => {
+    if (!gaze) return true;
+    const dx = d.x + (d.mesh || d.side ? 0 : d.length / 2) - p.x;
+    const dz = d.z + (!d.mesh && d.side ? d.length / 2 : 0) - p.z;
+    return -(gaze.s * dx + gaze.c * dz) > Math.hypot(dx, dz) * 0.14;
+  };
+
+  const door = nearestDoor(p, facing),
+    list = nearbyStorage(p).filter(facing);
   if (door) list.unshift(door);
   if (
     !list.includes(choice) ||
@@ -117,7 +131,7 @@ export function initDoors(player, camera, canvas) {
         (2 * e.clientX) / innerWidth - 1,
         1 - (2 * e.clientY) / innerHeight,
       ),
-      camera,
+      camera(),
     );
     const targets = list.map(
       (d) => d.mesh || models.find((m) => m.d === d).mesh,
@@ -129,7 +143,8 @@ export function initDoors(player, camera, canvas) {
     }
   });
 }
-export function updateDoors(p, dt, overview, s, c) {
+export function updateDoors(p, dt, overview, s, c, inside) {
+  gaze = inside ? { s, c } : null;
   stepDoors(dt);
   const list = options(p),
     active = choice;
@@ -139,7 +154,7 @@ export function updateDoors(p, dt, overview, s, c) {
     if (cycle.lastElementChild.textContent !== index)
       cycle.lastElementChild.textContent = index;
   }
-  updateStorage(p, dt, active, s, c, overview);
+  updateStorage(p, dt, active, s, c, overview, inside);
   controls.hidden = !active;
   if (active) {
     const blocked = active.mesh
@@ -172,7 +187,8 @@ export function updateDoors(p, dt, overview, s, c) {
       panel.position.z = -0.105 * t;
     } else panel.rotation.y = (d.front ? 1 : -1) * Math.PI * 0.5 * t;
     const near = d === active;
-    const front = d.side ? (d.x - p.x) * s > 0 : (d.z - p.z) * c > 0;
+    const front =
+      !inside && (d.side ? (d.x - p.x) * s > 0 : (d.z - p.z) * c > 0);
     const opacity = overview
       ? 1
       : near
@@ -192,6 +208,7 @@ export function updateDoors(p, dt, overview, s, c) {
       new T.Color(near ? 0xdb9763 : 0xffffff),
       1 - Math.exp(-dt * 13),
     );
+    if (inside) mesh.material.opacity = 1;
     mesh.castShadow = !front || near;
     panel.scale.y = overview ? 0.13 : front && !near ? 0.16 : 1;
   }

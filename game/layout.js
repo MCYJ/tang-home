@@ -42,7 +42,7 @@ export const walls = [
   [7.4, 1, 8.9, 1],
   [7.4, 2.3, 8.9, 2.3],
 ];
-export const start = [2.48, 1.68];
+export const start = [3.82, 2.16];
 export const radius = 0.19;
 export const obstacles = walls.map(([a, b, c, d]) => [
   a - 0.055,
@@ -90,11 +90,12 @@ function local(d, x, z) {
     ? [z - d.z, (d.x - x) * (d.front ? -1 : 1)]
     : [x - d.x, z - d.z];
 }
-export function nearestDoor({ x, z }) {
+export function nearestDoor({ x, z }, facing = () => true) {
   let best,
     dist = Infinity;
   for (const d of doors) {
     const [u, v] = local(d, x, z);
+    if (!facing(d)) continue;
     if (u < -0.055 || u > d.length + 0.055) continue;
     const r = Math.hypot(u - d.length / 2, v);
     if (r < dist && r < (v > 0 && !d.slide ? 1.37 : 1.04)) {

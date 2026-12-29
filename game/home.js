@@ -1,3 +1,15 @@
+import {
+  curtain,
+  coat,
+  display as screen,
+  bedding,
+  line,
+  can,
+  chrome,
+  walnut,
+  granite,
+  fabric,
+} from "./surfaces.js";
 import { buildStorage } from "./storage.js";
 import { lesPaul, faceRug } from "./details.js";
 import * as T from "three";
@@ -14,7 +26,7 @@ import {
 } from "./art.js";
 import { rooms, walls, block } from "./layout.js";
 const cream = 0xf8f5ef,
-  wood = 0xb67148,
+  wood = 0x945637,
   oak = 0xe3a874,
   dark = 0x423039,
   black = 0x302936,
@@ -23,7 +35,7 @@ const cream = 0xf8f5ef,
   gold = 0xfab34f,
   sage = 0x75a685,
   white = 0xfffefa;
-const palette = [red, blue, cream, gold, sage, 0xa181a1];
+const palette = [0x943c33, 0x31547e, cream, 0xce9552, 0x4d8566, 0x795678];
 const fixed = group(scene),
   cuts = [],
   tall = [];
@@ -33,7 +45,7 @@ function floor(tile) {
   const map = texture((c, n) => {
     c.fillStyle = tile ? "#dbcebf" : "#b9aa98";
     c.fillRect(0, 0, n, n);
-    let s = tile ? 128 : 64;
+    let s = tile ? 128 : 48;
     for (let y = 0; y < n; y += s)
       for (
         let x = tile ? 0 : -Math.floor(rand() * 250);
@@ -47,20 +59,25 @@ function floor(tile) {
             ];
         c.fillRect(x + 1, y + 1, tile ? 125 : 329, s - 2);
         if (!tile)
-          for (let i = 0; i < 36; i++) {
-            c.fillStyle = rand() < 0.5 ? "#8874670e" : "#fff8e329";
+          for (let i = 0; i < 148; i++) {
+            c.fillStyle = rand() < 0.5 ? "#8f796711" : "#fff8e329";
             c.fillRect(
               x + rand() * 240,
               y + rand() * s,
               rand() * 94,
-              1 + rand() * 2,
+              0.38 + rand() * 0.8,
             );
           }
       }
   }, 1024);
   map.wrapS = map.wrapT = T.RepeatWrapping;
   map.repeat.set(1 / (tile ? 3.2 : 4), 1 / (tile ? 3.2 : 4));
-  return new T.MeshStandardMaterial({ map });
+  return new T.MeshStandardMaterial({
+    map,
+    roughness: tile ? 0.38 : 0.46,
+    bumpMap: map,
+    bumpScale: 0.0015,
+  });
 }
 const plank = floor(false),
   tile = floor(true);
@@ -81,8 +98,11 @@ for (const [name, a, b, c, d] of rooms) {
   scene.add(m);
   box(fixed, (a + c) / 2, -0.15, (b + d) / 2, c - a, 0.295, d - b, wood, 0.01);
 }
-const glowStar = glow(0xffeabc),
-  night = glow(0x526488);
+const night = new T.MeshStandardMaterial({
+  color: 0x121722,
+  metalness: 0.67,
+  roughness: 0.144,
+});
 for (const [a, b, c, d, type] of walls) {
   const x = (a + c) / 2,
     z = (b + d) / 2,
@@ -97,38 +117,9 @@ for (const [a, b, c, d, type] of walls) {
   cuts.push({ g, side, x, z });
   if (type) {
     box(g, 0, 1.31, 0, len, 2.32, 0.06, night);
-    for (let i = 0; i < 22; i++)
-      ball(
-        g,
-        (rand() - 0.5) * len,
-        0.34 + rand() * 2,
-        0.036,
-        0.009,
-        0.009,
-        0.009,
-        glowStar,
-      );
     for (let i of [-1, 0, 1])
       box(g, i * (len / 2 - 0.04), 1.32, 0, 0.075, 2.4, 0.14, cream);
     for (let y of [0.25, 2.46]) box(g, 0, y, 0, len, 0.11, 0.19, cream);
-    if (a === 0 && b === 0) {
-      for (let s of [-1, 1])
-        for (let j = 0; j < 4; j++) {
-          const pos = s * (len / 2 - 0.045 - j * 0.077);
-          box(
-            g,
-            pos,
-            1.3,
-            0.145,
-            0.118,
-            2.36,
-            0.115,
-            j % 2 ? 0x827f85 : 0xaaa5aa,
-            0.05,
-          );
-        }
-      box(g, 0, 2.52, 0.14, len + 0.1, 0.065, 0.07, wood);
-    }
   } else {
     box(g, 0, 1.34, 0, len, 2.34, 0.12, 0xf7f3ec);
     if (a === 3.85 && b === 4.23) {
@@ -214,14 +205,40 @@ function books(g, x, y, z, n) {
   for (let i = 0; i < n; i++) {
     let h = 0.17 + rand() * 0.13;
     box(g, x + i * 0.064, y + h / 2, z, 0.058, h, 0.16, palette[i % 6], 0.006);
-    box(g, x + i * 0.064, y + 0.06, z + 0.081, 0.054, 0.018, 0.005, white, 0);
+    for (let j = 0; j < 6; j++)
+      box(
+        g,
+        x + i * 0.064,
+        y + 0.042 + j * 0.019,
+        z + 0.081,
+        0.024 + rand() * 0.021,
+        j === 0 ? 0.014 : 0.004,
+        0.003,
+        white,
+        0,
+      );
+    box(
+      g,
+      x + i * 0.064,
+      y + h / 2,
+      z - 0.082,
+      0.055,
+      h - 0.011,
+      0.003,
+      cream,
+      0,
+    );
   }
 }
 function bear(g, x, y, z, s = 1) {
   let b = group(g, x, y, z);
+  const fur = [0xb29176, 0xe0cdaa, 0xeab698, 0xa27454, 0xe7ddd8, 0x999aa9][
+    Math.abs(Math.round(x * 51)) % 6
+  ];
+  b.rotation.y = Math.sin(x * 48) * 0.33;
   b.scale.setScalar(s);
-  ball(b, 0, 0.11, 0, 0.12, 0.13, 0.1, oak);
-  ball(b, 0, 0.26, 0, 0.15, 0.13, 0.12, oak);
+  ball(b, 0, 0.11, 0, 0.12, 0.13, 0.1, fur);
+  ball(b, 0, 0.26, 0, 0.15, 0.13, 0.12, fur);
   for (const i of [-1, 1]) {
     ball(b, i * 0.107, 0.35, 0, 0.055, 0.055, 0.04, wood);
     ball(b, i * 0.052, 0.27, 0.116, 0.012, 0.014, 0.01, black);
@@ -267,26 +284,13 @@ function rack(x, z, w, rot = 0, tiers = 1) {
     box(rail, 0, 1.66, 0, w, 0.043, 0.043, dark);
     for (let i = 0; i < Math.floor(w / 0.16) - 1; i++) {
       const k = group(rail, -w / 2 + 0.15 + i * 0.16, 0, 0);
-      const c = [
-          0x7596a1,
-          cream,
-          0x434960,
-          0x6c7757,
-          0x372e3c,
-          0xed9568,
-          0x636583,
-        ][(i + level * 3) % 7],
-        h = 0.86 + rand() * 0.35;
-      tube(k, 0, 1.59, 0, 0.014, 0.15, gold);
-      box(k, 0, 1.53 - h / 2, 0, 0.17, h, 0.41, c, 0.065);
-      for (let s of [-1, 1])
-        box(k, 0, 1.19, s * 0.22, 0.158, 0.68, 0.14, c, 0.062).rotation.x =
-          -s * 0.13;
-      box(k, 0, 1.52, 0, 0.14, 0.11, 0.23, c, 0.04);
+      coat(k, i, 0.89 + rand() * 0.38);
     }
   }
 }
 // Living room
+const nets = group(scene);
+curtain(nets);
 const ac = item(0.45, 0.42, 0.58, 0.58, 2, Math.PI / 4);
 box(ac, 0, 1, 0, 0.45, 2, 0.46, white, 0.11);
 for (let y of [1.25, 1.73]) {
@@ -297,26 +301,9 @@ const desk = item(1.64, 0.44, 1.66, 0.72);
 for (let s of [-1, 1])
   for (let t of [-1, 1])
     box(desk, s * 0.73, 0.37, t * 0.27, 0.055, 0.74, 0.06, dark);
-box(desk, 0, 0.76, 0, 1.69, 0.09, 0.74, wood, 0.03);
+box(desk, 0, 0.76, 0, 1.69, 0.075, 0.74, walnut, 0.012);
 box(desk, 0, 0.812, 0.1, 1.19, 0.018, 0.48, dark);
 box(desk, 0, 1, -0.24, 0.08, 0.4, 0.07, black);
-function screen(g, x, y, z, w, h) {
-  box(g, x, y, z, w, h, 0.055, black, 0.025);
-  box(g, x, y, z + 0.03, w - 0.047, h - 0.055, 0.008, glow(0x354565));
-  for (let i = 0; i < 6; i++)
-    box(
-      g,
-      x - w * 0.39 + (i % 3) * 0.03 + w * 0.15,
-      y + h * (0.32 - 0.12 * i),
-      z + 0.036,
-      w * (0.14 + rand() * 0.34),
-      0.012,
-      0.005,
-      glow([0xffa59d, 0xa4dbdd, 0xffdb8e][i % 3]),
-      0,
-    );
-  box(g, x + w * 0.28, y, z + 0.036, w * 0.26, h * 0.62, 0.004, glow(0x5276a1));
-}
 screen(desk, 0.09, 1.25, -0.176, 1.02, 0.52);
 const stand = group(desk, -0.59, 0, 0.045);
 stand.rotation.y = 0.38;
@@ -370,8 +357,85 @@ for (let i = 0; i < 4; i++)
     [black, 0x495372, black, 0x667386][i],
   ).rotation.y = i * 0.055;
 bear(desk, -0.24, 0.822, -0.02, 0.45);
+const pc = group(desk, -0.591, 0, -0.046);
+box(pc, 0, 0.286, 0, 0.242, 0.538, 0.481, 0x1b1921, 0.021);
+for (let j = 0; j < 3; j++) {
+  tube(pc, 0, 0.145 + j * 0.149, 0.242, 0.069, 0.012, 0x34343c).rotation.x =
+    Math.PI / 2;
+  for (let i = 0; i < 12; i++)
+    box(
+      pc,
+      0,
+      0.145 + j * 0.149,
+      0.252,
+      0.126,
+      0.004,
+      0.007,
+      0x17161b,
+    ).rotation.z = i * 0.2618;
+}
+for (let i = 0; i < 4; i++) {
+  const xx = i * 0.084;
+  line(
+    desk,
+    [
+      [xx, 1.114, -0.232],
+      [0.181 + xx, 0.736, -0.358],
+      [0.137 + xx, 0.413, -0.27],
+      [-0.283, 0.112 + i * 0.052, -0.138],
+      [-0.55, 0.326, -0.202],
+    ],
+    0.006,
+    0x161619,
+  );
+}
+line(
+  desk,
+  [
+    [-0.66, 1.034, 0.122],
+    [-0.793, 0.875, 0.276],
+    [-0.868, 0.515, 0.276],
+    [-0.715, 0.103, 0.187],
+    [-0.539, 0.315, 0.084],
+  ],
+  0.006,
+  white,
+);
+box(desk, 0, 0.807, 0.078, 1.247, 0.009, 0.556, 0xb22534);
+for (let j = 0; j < 3; j++)
+  box(
+    desk,
+    0.727,
+    1.033 + j * 0.035,
+    -0.095,
+    0.208,
+    0.034,
+    0.266,
+    [0x181824, 0x505252, 0x232639][j],
+    0.006,
+  );
+for (const y of [1.25, 1.73]) {
+  for (let i = -14; i <= 14; i++) {
+    const r = Math.sqrt(0.178 ** 2 - (i * 0.012) ** 2);
+    box(ac, 0, y + i * 0.012, 0.249, r * 2, 0.003, 0.004, 0xc4c5c7, 0);
+  }
+}
+box(ac, 0, 0.811, 0.23, 0.059, 0.013, 0.006, chrome);
 function chair(x, z) {
-  const g = item(x, z, 0.51, 0.5, 1.05);
+  const g = item(x, z, 0.51, 0.5, 1.05, -0.33);
+  for (let j = 0; j < 5; j++)
+    ball(
+      g,
+      0.253 * Math.sin(j * 1.257),
+      0.04,
+      0.253 * Math.cos(j * 1.257),
+      0.038,
+      0.04,
+      0.039,
+      0x161618,
+    );
+  box(g, 0, 0.907, 0.284, 0.078, 0.505, 0.037, 0x38383b);
+
   tube(g, 0, 0.24, 0, 0.043, 0.45, dark);
   for (let i = 0; i < 5; i++) {
     let a = i * 1.257;
@@ -387,9 +451,13 @@ function chair(x, z) {
     ).rotation.y = a;
   }
   box(g, 0, 0.49, 0, 0.51, 0.12, 0.51, 0x464358, 0.056);
-  box(g, 0, 0.77, 0.22, 0.5, 0.63, 0.11, 0x434459, 0.05).rotation.x = 0.12;
+  box(g, 0, 0.77, 0.22, 0.5, 0.63, 0.068, fabric(0x494951), 0.034).rotation.x =
+    0.12;
   box(g, 0, 1.14, 0.26, 0.34, 0.15, 0.1, dark, 0.045);
-  for (let s of [-1, 1]) box(g, s * 0.245, 0.66, 0, 0.045, 0.19, 0.32, dark);
+  for (let s of [-1, 1]) {
+    box(g, s * 0.245, 0.592, 0, 0.035, 0.195, 0.048, 0x282831);
+    box(g, s * 0.245, 0.695, 0, 0.087, 0.045, 0.346, 0x25252c);
+  }
 }
 chair(1.45, 1.1);
 rack(3.25, 0.4, 1.36);
@@ -399,10 +467,47 @@ box(table, 0, 0.355, 0, 1.3, 0.075, 0.57, cream, 0.035);
 for (let s of [-1, 1])
   for (let t of [-1, 1])
     box(table, s * 0.54, 0.17, t * 0.19, 0.055, 0.34, 0.055, wood);
-books(table, -0.5, 0.394, 0.03, 4);
+for (let i = 0; i < 6; i++)
+  box(
+    table,
+    -0.393,
+    0.407 + i * 0.014,
+    0.02,
+    0.288,
+    0.014,
+    0.203,
+    [white, cream, white, 0x7285bc, white, cream][i],
+    0.003,
+  ).rotation.y = i * 0.108;
+line(
+  table,
+  [
+    [-0.492, 0.524, -0.113],
+    [-0.37, 0.41, -0.23],
+    [0.051, 0.408, 0.047],
+    [0.33, 0.429, 0.143],
+    [0.291, 0.231, 0.37],
+  ],
+  0.004,
+  black,
+);
+box(table, 0.012, 0.407, -0.112, 0.158, 0.021, 0.09, 0x14161d);
+for (let j = 0; j < 2; j++) bear(table, -0.151 + j * 0.103, 0.391, 0.16, 0.33);
 box(table, 0.18, 0.412, 0, 0.31, 0.035, 0.23, blue).rotation.y = 0.24;
 tube(table, 0.46, 0.48, 0.1, 0.066, 0.174, red);
 tube(table, 0.46, 0.569, 0.1, 0.055, 0.005, dark);
+box(table, 0.391, 0.409, -0.128, 0.147, 0.037, 0.156, 0xc5dae0);
+for (let j = 0; j < 10; j++)
+  box(
+    table,
+    0.372 + j * 0.012,
+    0.434,
+    -0.12,
+    0.009,
+    0.018,
+    0.104,
+    j % 2 ? red : cream,
+  );
 const vacuum = item(3.32, 2.84, 0.31, 0.305, 1.15);
 box(vacuum, 0, 0.071, 0, 0.31, 0.125, 0.275, black);
 tube(vacuum, 0, 0.702, 0, 0.03, 1.25, dark);
@@ -413,6 +518,20 @@ box(intercom, 0, 0, 0, 0.29, 0.29, 0.068, white);
 box(intercom, 0.035, 0.015, -0.035, 0.14, 0.113, 0.012, black);
 box(intercom, -0.094, 0, -0.059, 0.062, 0.26, 0.052, cream);
 
+line(
+  intercom,
+  [
+    [-0.1, -0.06, -0.087],
+    [-0.094, -0.284, -0.064],
+    [0.013, -0.267, -0.076],
+    [0.038, -0.11, -0.051],
+  ],
+  0.006,
+  cream,
+);
+box(intercom, 0.018, -0.314, 0, 0.102, 0.176, 0.027, white);
+for (let i = 0; i < 3; i++)
+  box(intercom, 0.018, -0.26 - 0.05 * i, -0.019, 0.086, 0.042, 0.013, cream);
 // Kitchen
 const folding = item(3.348, 1.151, 0.608, 0.608);
 tube(folding, 0, 0.649, 0, 0.315, 0.045, white);
@@ -431,13 +550,18 @@ for (let i = 0; i < 3; i++)
     0.181,
     [white, blue, cream][i],
   ).rotation.y = i * 0.239;
-tube(folding, -0.157, 0.789, 0.087, 0.055, 0.23, red);
-tube(folding, -0.157, 0.907, 0.087, 0.055, 0.008, 0xaaaaaa);
+can(folding, -0.143, 0.675, 0.124);
+can(folding, -0.202, 0.675, -0.053, 0x2e394e);
+box(folding, 0.113, 0.691, 0.148, 0.17, 0.022, 0.086, 0x1c2224).rotation.y =
+  -0.436;
+tube(folding, -0.016, 0.764, -0.222, 0.056, 0.178, white);
+tube(folding, -0.016, 0.859, -0.222, 0.061, 0.02, dark);
+tube(folding, -0.016, 0.92, -0.222, 0.005, 0.14, white);
 item(4.45, 0.46, 0.85, 0.78);
 const kit = item(6.12, 0.39, 2.41, 0.67);
 buildStorage();
-box(kit, 0, 0.91, 0, 2.46, 0.085, 0.71, 0xc6b5a0);
-box(kit, 0, 1.334, -0.311, 2.43, 0.74, 0.04, 0x92aca7);
+box(kit, 0, 0.91, 0, 2.46, 0.085, 0.71, granite);
+box(kit, 0, 1.334, -0.311, 2.43, 0.74, 0.04, 0x77797b);
 for (let i = -5; i <= 5; i++)
   box(kit, i * 0.215, 1.331, -0.286, 0.009, 0.726, 0.009, cream, 0);
 for (let i = 0; i < 4; i++)
@@ -445,10 +569,56 @@ for (let i = 0; i < 4; i++)
 box(kit, 0, 1.666, 0.052, 2.33, 0.022, 0.027, glow(0xffef9b));
 box(kit, -0.22, 0.953, 0.027, 0.78, 0.025, 0.44, 0xbecdd0);
 box(kit, -0.22, 0.967, 0.027, 0.69, 0.02, 0.36, 0x647583);
-tube(kit, -0.22, 1.13, -0.173, 0.021, 0.35, dark);
-box(kit, -0.22, 1.3, -0.055, 0.046, 0.05, 0.27, dark);
-box(kit, -0.22, 1.25, 0.06, 0.045, 0.095, 0.045, dark);
-// Stainless range hood
+line(
+  kit,
+  [
+    [-0.22, 0.947, -0.189],
+    [-0.22, 1.22, -0.189],
+    [-0.22, 1.29, -0.093],
+    [-0.22, 1.256, 0.011],
+    [-0.22, 1.201, 0.018],
+  ],
+  0.017,
+  chrome,
+);
+tube(kit, -0.22, 1.199, 0.018, 0.025, 0.08, chrome);
+tube(kit, -0.22, 0.989, -0.189, 0.038, 0.103, chrome);
+tube(kit, -0.22, 0.99, 0.011, 0.049, 0.007, chrome);
+box(kit, -0.245, 1.422, -0.163, 1.066, 0.029, 0.263, chrome);
+for (let i = 0; i < 8; i++) {
+  tube(
+    kit,
+    -0.631 + i * 0.044,
+    1.527,
+    -0.139,
+    0.106,
+    0.015,
+    i % 3 === 1 ? 0x74757d : white,
+  ).rotation.z = 1.375;
+}
+for (let i = 0; i < 3; i++) {
+  tube(
+    kit,
+    -0.106 + i * 0.107,
+    1.504,
+    -0.138,
+    0.049,
+    0.137,
+    i === 1 ? sage : cream,
+  );
+  tube(kit, -0.106 + i * 0.107, 1.575, -0.138, 0.044, 0.004, 0x9c9588);
+}
+for (let i = 0; i < 5; i++)
+  tube(
+    kit,
+    -0.539 + i * 0.031,
+    1.036,
+    0.102,
+    0.132,
+    0.021,
+    i === 0 ? red : white,
+  ).rotation.z = 1.31;
+// Stainless// Stainless range hood
 box(kit, 0.765, 1.698, 0.018, 0.838, 0.237, 0.61, 0x959ba4);
 box(kit, 0.765, 1.59, 0.044, 0.87, 0.091, 0.69, 0x494a53);
 box(kit, 0.765, 1.57, 0.391, 0.865, 0.02, 0.01, glow(0xffefba));
@@ -480,6 +650,34 @@ for (let i = 0; i < 4; i++)
     0.266,
     [white, sage, dark, red][i],
   );
+for (let i = 0; i < 4; i++) {
+  const x = 0.207 + i * 0.09;
+  tube(kit, x, 1.23, -0.128, 0.021, 0.074, cream);
+  tube(kit, x, 1.186, -0.128, 0.039, 0.069, 0xded4bc);
+  box(kit, x, 1.26, -0.117, 0.019, 0.014, 0.073, white);
+}
+for (let i = 0; i < 3; i++) {
+  const bottle = group(kit, 0.33 + i * 0.101, 0.961, 0.158);
+  const h = [0.245, 0.185, 0.299][i];
+  const body = new T.Mesh(
+    new T.LatheGeometry(
+      [
+        [0.043, 0],
+        [0.045, 0.012],
+        [0.045, h * 0.72],
+        [0.04, h * 0.81],
+        [0.021, h * 0.899],
+        [0.021, h],
+      ].map((a) => new T.Vector2(...a)),
+      24,
+    ),
+    new T.MeshStandardMaterial({ color: [0x523529, 0xcc8851, 0x375139][i] }),
+  );
+  bottle.add(body);
+  tube(bottle, 0, h * 0.467, 0, 0.0455, h * 0.407, cream);
+  tube(bottle, 0, h * 0.462, 0, 0.046, h * 0.194, [red, 0x344373, 0x8f2724][i]);
+  tube(bottle, 0, h, 0, 0.024, 0.031, dark);
+}
 const cart = item(8.564, 1.651, 0.425, 0.668, 0.902, -Math.PI / 2);
 for (let y of [0.147, 0.496, 0.834]) {
   box(cart, 0, y, 0, 0.664, 0.101, 0.401, 0x777784);
@@ -491,6 +689,8 @@ for (let j of [-1, 1])
     box(cart, j * 0.29, 0.472, k * 0.167, 0.021, 0.837, 0.023, dark);
     ball(cart, j * 0.29, 0.054, k * 0.167, 0.053, 0.053, 0.019, black);
   }
+box(fixed, 7.324, 1.444, 0.758, 0.027, 0.15, 0.159, white);
+box(fixed, 7.305, 1.444, 0.758, 0.016, 0.091, 0.123, dark);
 const hallMirror = group(scene, 5.43, 0.92, 4.341);
 box(hallMirror, 0, 0, 0, 0.403, 1.817, 0.046, wood);
 box(hallMirror, 0, 0, -0.027, 0.363, 1.76, 0.013, 0xa2b8c6);
@@ -517,9 +717,9 @@ rug(8.2, 3.27, 0.82, 0.54, blue);
 item(-0.678, 6.015, 0.73, 0.768);
 // Bedroom
 const bed = item(1.538, 5.512, 2.47, 1.676, false, -Math.PI / 2);
-box(bed, 0, 0.225, 0, 1.71, 0.41, 2.43, wood, 0.06);
+box(bed, 0, 0.225, 0, 1.71, 0.41, 2.43, walnut, 0.018);
 // Open headboard with two display cubbies
-box(bed, 0, 0.685, 1.164, 1.72, 1.24, 0.076, 0x804934);
+box(bed, 0, 0.685, 1.164, 1.72, 1.24, 0.076, walnut);
 for (let y of [0.907, 1.284]) box(bed, 0, y, 1.046, 1.743, 0.054, 0.302, wood);
 for (let x of [-0.83, 0, 0.83])
   box(bed, x, 1.097, 1.039, 0.044, 0.368, 0.27, wood);
@@ -533,42 +733,8 @@ for (let i = 0; i < 5; i++)
 tube(bed, 0.856, 0.992, 0.581, 0.018, 0.935, white);
 box(bed, 0.856, 1.505, 0.717, 0.039, 0.044, 0.324, white).rotation.x = -0.39;
 box(bed, 0.732, 1.452, 0.482, 0.304, 0.049, 0.072, white).rotation.y = -0.26;
-box(bed, 0, 0.492, 0, 1.66, 0.22, 2.34, white, 0.09);
-box(bed, 0, 0.63, -0.338, 1.71, 0.26, 1.73, blue, 0.12);
-for (let i = -3; i <= 3; i++)
-  box(bed, i * 0.212, 0.76, -0.338, 0.018, 0.006, 1.54, 0x9ed7db);
-box(bed, 0, 0.752, 0.352, 1.73, 0.16, 0.27, 0xafd5dc, 0.075);
-for (let s of [-1, 1])
-  box(
-    bed,
-    s * 0.396,
-    0.707,
-    0.78,
-    0.698,
-    0.22,
-    0.42,
-    s === 1 ? sage : cream,
-    0.104,
-  ).rotation.y = s * 0.086;
-// Rippled white comforter folded toward the wall
-const quilt = new T.PlaneGeometry(1, 1, 36, 36);
-const points = quilt.attributes.position;
-for (let i = 0; i < points.count; i++) {
-  const u = points.getX(i),
-    v = points.getY(i);
-  const edge = (1 - Math.pow(2 * u, 8)) * (1 - Math.pow(2 * v, 8));
-  const folds =
-    Math.cos(22 * u + 3 * Math.sin(6 * v)) * 0.038 +
-    Math.sin(v * 28 + u * 11) * 0.018;
-  points.setXYZ(
-    i,
-    -0.354 + 0.816 * u + 0.045 * Math.sin(9 * v),
-    0.766 + edge * (0.136 + folds + 0.067 * Math.cos(7 * v)),
-    -0.31 - 1.07 * v + 0.156 * u + 0.039 * Math.sin(13 * u),
-  );
-}
-quilt.computeVertexNormals();
-bed.add(new T.Mesh(quilt, new T.MeshStandardMaterial({ color: 0xfffdf5 })));
+box(bed, 0, 0.477, 0, 1.587, 0.202, 2.29, white, 0.09);
+bedding(bed);
 ball(bed, 0.362, 0.838, 0.044, 0.297, 0.088, 0.221, 0xafafc1);
 
 const figures = item(0.31, 4.688, 0.326, 0.423, 1.03, Math.PI / 2);
@@ -586,7 +752,32 @@ item(3.389, 6.092, 0.605, 0.593);
 const fan = item(3.044, 4.81, 0.433, 0.433, false, -1.99);
 tube(fan, 0, 0.04, 0, 0.213, 0.08, cream);
 tube(fan, 0, 0.39, 0, 0.03, 0.71, white);
-tube(fan, 0, 0.77, 0, 0.254, 0.13, cream).rotation.x = Math.PI / 2;
+tube(fan, 0, 0.77, -0.058, 0.078, 0.19, white).rotation.x = Math.PI / 2;
+for (const s of [-1, 1]) {
+  for (let j = 0; j < 22; j++) {
+    const a = (j * Math.PI) / 22;
+    box(
+      fan,
+      0,
+      0.77,
+      0.04 + s * 0.062,
+      0.004,
+      0.484,
+      0.005,
+      0xaaaaae,
+      0,
+    ).rotation.z = a;
+  }
+  for (const radius of [0.12, 0.209, 0.244]) {
+    const hoop = new T.Mesh(
+      new T.TorusGeometry(radius, 0.003, 6, 52),
+      new T.MeshStandardMaterial({ color: 0xdbdbdb }),
+    );
+    hoop.position.set(0, 0.77, 0.04 + s * 0.062);
+    fan.add(hoop);
+  }
+}
+
 for (let i = 0; i < 3; i++) {
   let a = i * 2.094;
   ball(
@@ -601,10 +792,6 @@ for (let i = 0; i < 3; i++) {
   ).rotation.z = -a;
 }
 ball(fan, 0, 0.77, 0.11, 0.062, 0.062, 0.035, cream);
-for (let j = 0; j < 15; j++) {
-  const a = (j * Math.PI) / 15;
-  box(fan, 0, 0.77, 0.106, 0.008, 0.497, 0.008, 0xccccd2, 0).rotation.z = a;
-}
 const bedAC = group(scene);
 box(bedAC, 0.898, 2.06, 3.325, 1.04, 0.37, 0.36, white, 0.06);
 box(bedAC, 0.898, 1.98, 3.509, 0.87, 0.072, 0.012, dark);
@@ -617,13 +804,45 @@ box(wc, 0.19, 0.438, 0, 0.18, 0.77, 0.49, white, 0.048);
 ball(wc, -0.042, 0.241, 0, 0.327, 0.246, 0.223, white);
 ball(wc, -0.068, 0.431, 0, 0.316, 0.061, 0.216, cream);
 const sink = item(5.32, 5.73, 0.51, 0.67);
-ball(sink, 0, 0.775, 0, 0.284, 0.13, 0.354, white);
-ball(sink, 0, 0.84, 0, 0.217, 0.081, 0.28, 0xa9c8cd);
-tube(sink, 0.185, 1, 0, 0.022, 0.35, dark);
-box(sink, 0.11, 1.16, 0, 0.18, 0.03, 0.032, dark);
+const ceramic = new T.MeshStandardMaterial({
+  color: white,
+  roughness: 0.218,
+  side: T.DoubleSide,
+});
+const bowl = new T.Mesh(
+  new T.LatheGeometry(
+    [
+      [0, 0.738],
+      [0.1, 0.741],
+      [0.169, 0.779],
+      [0.212, 0.86],
+      [0.247, 0.871],
+      [0.268, 0.852],
+      [0.257, 0.8],
+      [0.187, 0.672],
+      [0.144, 0.642],
+      [0, 0.641],
+    ].map((p) => new T.Vector2(...p)),
+    64,
+  ),
+  ceramic,
+);
+bowl.scale.z = 1.264;
+bowl.position.y = 0.054;
+sink.add(bowl);
+tube(sink, 0, 0.804, 0, 0.034, 0.012, chrome);
+
+tube(sink, 0.222, 0.968, 0, 0.027, 0.246, chrome);
+box(sink, 0.162, 1.013, 0, 0.163, 0.04, 0.044, chrome);
+box(sink, 0.212, 1.12, -0.365, 0.124, 0.026, 0.695, 0x211e29);
+for (let j = 0; j < 6; j++) {
+  const h = 0.109 + rand() * 0.104;
+  tube(sink, 0.192, 1.132 + h / 2, -0.626 + j * 0.092, 0.033, h, palette[j]);
+  tube(sink, 0.192, 1.145 + h, -0.626 + j * 0.092, 0.022, 0.031, white);
+}
 const shower = group(scene, 4.005, 0, 5.93);
 shower.rotation.y = -Math.PI / 2;
-tube(shower, 0, 1.19, 0, 0.021, 1.6, 0x858697);
+tube(shower, 0, 1.19, 0, 0.021, 1.6, chrome);
 box(shower, 0, 1.98, -0.14, 0.046, 0.044, 0.3, dark);
 tube(shower, 0, 1.95, -0.28, 0.16, 0.049, dark);
 const corner = group(scene, 4.134, 0, 6.225);
@@ -696,7 +915,18 @@ for (let i = 0; i < 4; i++)
 
 batch(fixed);
 for (const { g } of tall) batch(g);
-export function cutaway(x, z, overview, s, c) {
+export function cutaway(x, z, overview, s, c, inside) {
+  nets.visible = inside || (x > 0.11 && !overview);
+  if (inside) {
+    for (const obj of [...cuts, ...tall]) obj.g.visible = true;
+    intercom.visible =
+      hallMirror.visible =
+      corner.visible =
+      shower.visible =
+      bedAC.visible =
+        true;
+    return;
+  }
   const behind = (a, b, side) =>
     side ? (x - a) * Math.sign(s) > 0.08 : (z - b) * Math.sign(c) > 0.08;
   intercom.visible = behind(0, 3.1, false) && c < 0 && !overview;

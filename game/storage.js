@@ -1,11 +1,11 @@
 import * as T from "three";
-import { group, box, tube, ball, batch, scene } from "./art.js";
+import { group, box, tube, ball, batch, scene, texture } from "./art.js";
 import { roomAt, clearanceChecks, radius, valid } from "./layout.js";
 
 export const compartments = [];
 const cream = 0xfaf7ed,
   dark = 0x373443,
-  steel = 0xb6c6cd;
+  steel = 0x979898;
 const colors = [0xe57655, 0x79a78d, 0xf3cb79, 0x82a6bb, 0xe7d4be];
 
 // Coordinates describe the centre of the front face. Local +z points out of the cabinet.
@@ -135,18 +135,39 @@ function cabinet(
       box(panel, 0, -h * 0.26, -0.081, w - 0.132, 0.128, 0.115, 0x9ebcc6);
       if (style === "chill") {
         box(panel, 0, 0.169, 0.035, 0.434, 0.503, 0.019, cream);
-        for (let i = 0; i < 3; i++)
-          for (let j = 0; j < 5; j++)
-            box(
-              panel,
-              -0.15 + j * 0.075,
-              0.047 + i * 0.089,
-              0.049,
-              0.045,
-              0.043,
-              0.013,
-              i === 2 ? colors[0] : colors[3],
-            );
+        const calendar = texture((c, n) => {
+          c.fillStyle = "#384983";
+          c.fillRect(0, 0, n, n);
+          c.fillStyle = "#fff9f5";
+          c.fillRect(27, 25, n - 54, n - 50);
+          c.fillStyle = "#20202a";
+          c.font = "bold 57px sans-serif";
+          c.fillText("2026", 65, 94);
+          c.font = "26px sans-serif";
+          c.fillText("DECEMBER", 262, 92);
+          for (let j = 0; j < 7; j++) {
+            c.fillStyle = j === 0 ? "#bb3938" : "#232536";
+            c.font = "bold 18px sans-serif";
+            c.fillText("SMTWTFS"[j], 67 + j * 62, 153);
+            for (let k = 0; k < 5; k++) {
+              const day = k * 7 + j - 1;
+              if (day < 1 || day > 31) continue;
+              c.font = "22px sans-serif";
+              c.fillText(String(day), 60 + j * 62, 207 + k * 59);
+            }
+          }
+        });
+        box(
+          panel,
+          0,
+          0.169,
+          0.05,
+          0.43,
+          0.501,
+          0.002,
+          new T.MeshStandardMaterial({ map: calendar }),
+          0,
+        );
       } else
         for (let i = 0; i < 4; i++)
           ball(
@@ -245,6 +266,10 @@ function cabinet(
   }
   batch(shell);
   batch(panel);
+  if (fridge) {
+    panel.children[0].material.roughness = 0.37;
+    shell.children[0].material.roughness = 0.44;
+  }
   const nx = Math.sin(angle),
     nz = Math.cos(angle);
   compartments.push({
@@ -469,7 +494,7 @@ export function toggleStorage(d, p) {
   d.open = !d.open;
   return true;
 }
-export function updateStorage(p, dt, active, s, c, overview) {
+export function updateStorage(p, dt, active, s, c, overview, inside) {
   for (const d of compartments) {
     d.progress = T.MathUtils.clamp(
       d.progress + (d.open ? 1 : -1) * dt * 2.85,
@@ -482,9 +507,10 @@ export function updateStorage(p, dt, active, s, c, overview) {
     else d.hinge.rotation.y = -Math.PI * 0.5 * t;
     const visible =
       d.room !== "화장실" || roomAt(p.x, p.z) === "화장실" || overview;
-    d.frame.visible = visible;
+    d.frame.visible = inside || visible;
     const fade = (d.x - p.x) * s + (d.z - p.z) * c;
     const inFront =
+      !inside &&
       !overview &&
       fade > 0 &&
       fade < 1.55 &&
@@ -501,5 +527,5 @@ export function updateStorage(p, dt, active, s, c, overview) {
     );
   }
 }
-const accent = new T.Color(0xffaa66),
+const accent = new T.Color(0xffbc8a),
   neutral = new T.Color(0xffffff);
