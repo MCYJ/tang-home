@@ -1,0 +1,12 @@
+service:
+  id: tang-home
+  slug: tang-home
+  appName: 우리 집 산책
+  locales: [ko]
+web:
+  origin: https://mcyj.github.io
+  basePath: /tang-home/
+operations:
+  staticWebPath: docs/
+  healthUrl: https://mcyj.github.io/tang-home/
+  deployment: github-pages

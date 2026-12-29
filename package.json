@@ -1,0 +1,20 @@
+{
+  "name": "tang-home",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test test/*.test.js",
+    "qa": "npm run build && node qa.mjs",
+    "pages": "npm test && npm run build && mkdir -p docs && cp dist/index.html docs/index.html && touch docs/.nojekyll"
+  },
+  "dependencies": {
+    "three": "^0.182.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "vite": "^6.4.6"
+  }
+}

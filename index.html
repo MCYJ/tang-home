@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta name="robots" content="noindex,nofollow" />
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <link rel="icon" href="data:," />
+    <title>우리 집 산책</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        touch-action: none;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #ebcaa9;
+        color: #573c34;
+        font:
+          600 15px system-ui,
+          sans-serif;
+      }
+      canvas {
+        display: block;
+      }
+      header,
+      footer,
+      #pad {
+        position: fixed;
+        z-index: 1;
+      }
+      header {
+        top: max(22px, env(safe-area-inset-top));
+        left: 24px;
+        right: 24px;
+        display: flex;
+        gap: 10px;
+        pointer-events: none;
+      }
+      button,
+      #loc,
+      footer {
+        background: #fff9edfa;
+        box-shadow:
+          0 4px 0 #78493430,
+          0 7px 22px #69321b24,
+          inset 0 0 0 2px #ffffff90;
+        border-radius: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      button {
+        pointer-events: auto;
+        border: 0;
+        color: inherit;
+        width: 48px;
+        height: 48px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: white;
+        transform: translateY(-1px);
+      }
+      button:active {
+        transform: translateY(2px);
+      }
+      button.on {
+        background: #ff7967;
+        color: white;
+      }
+      svg {
+        width: 24px;
+        height: 24px;
+        stroke: currentColor;
+        stroke-width: 2;
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #loc {
+        margin-right: auto;
+        padding: 0 21px 0 15px;
+        gap: 9px;
+        font-size: 18px;
+        font-weight: 800;
+      }
+      #loc svg {
+        color: #ed6153;
+        fill: currentColor;
+      }
+      footer {
+        bottom: max(24px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        padding: 11px 19px;
+        gap: 5px;
+        font-size: 14px;
+      }
+      kbd {
+        border: 1px solid #dac5ae;
+        border-bottom-width: 3px;
+        background: white;
+        border-radius: 7px;
+        min-width: 25px;
+        text-align: center;
+        padding: 3px;
+        color: #65473c;
+        font: bold 13px system-ui;
+      }
+      b {
+        margin: 0 5px;
+      }
+      i {
+        margin: 0 9px;
+        height: 16px;
+        border-right: 1px solid #dabfa9;
+      }
+      #pad {
+        display: none;
+        width: 120px;
+        height: 120px;
+        background: #fff4dc55;
+        border: 2px solid #fff9edaa;
+        border-radius: 100%;
+        bottom: 36px;
+        left: 32px;
+        pointer-events: none;
+      }
+      #pad span {
+        position: absolute;
+        inset: 31px;
+        background: #fff9edee;
+        border-radius: 50%;
+        box-shadow: 0 4px 10px #63392544;
+      }
+      @media (pointer: coarse), (max-width: 680px) {
+        footer {
+          display: none;
+        }
+        #pad {
+          display: block;
+        }
+        header {
+          left: 16px;
+          right: 16px;
+          gap: 7px;
+        }
+        button {
+          width: 43px;
+          height: 43px;
+        }
+        #loc {
+          font-size: 16px;
+        }
+      }
+      #action {
+        position: fixed;
+        z-index: 3;
+        bottom: max(106px, calc(env(safe-area-inset-bottom) + 82px));
+        left: 50%;
+        translate: -50% 0;
+        width: auto;
+        height: 55px;
+        gap: 11px;
+        white-space: nowrap;
+        padding: 0 22px 0 14px;
+        background: #56372e;
+        color: #fff9ef;
+        font: bold 16px system-ui;
+        border: 2px solid #fff6df;
+      }
+      #action[hidden] {
+        display: none;
+      }
+      #action kbd {
+        padding: 4px 8px;
+        background: #ffecce;
+      }
+      #action:disabled {
+        background: #705744;
+        cursor: default;
+      }
+      #action:disabled kbd {
+        display: none;
+      }
+      @media (pointer: coarse), (max-width: 680px) {
+        #action {
+          bottom: max(48px, env(safe-area-inset-bottom));
+          left: auto;
+          right: 12px;
+          translate: none;
+          padding: 0 12px;
+          font-size: 14px;
+          gap: 6px;
+        }
+      }
+      #cycle {
+        position: fixed;
+        z-index: 4;
+        bottom: max(170px, calc(env(safe-area-inset-bottom) + 146px));
+        left: 50%;
+        translate: -50%;
+        font: bold 14px system-ui;
+        width: auto;
+        height: 40px;
+        padding: 0 16px;
+        gap: 8px;
+      }
+      #cycle[hidden] {
+        display: none;
+      }
+      @media (pointer: coarse), (max-width: 680px) {
+        #cycle {
+          bottom: max(111px, calc(env(safe-area-inset-bottom) + 63px));
+          left: auto;
+          right: 12px;
+          translate: none;
+        }
+      }
+      #inspection {
+        position: fixed;
+        z-index: 2;
+        left: 24px;
+        top: max(90px, calc(env(safe-area-inset-top) + 68px));
+        width: clamp(134px, 22vw, 264px);
+        height: auto;
+        aspect-ratio: 1.27;
+        border: 4px solid #fff9ee;
+        border-radius: 14px;
+        background: transparent;
+        box-shadow: 0 3px 10px #552e2c39;
+        transform: none;
+      }
+      #inspection[hidden] {
+        display: none;
+      }
+      #inspection span {
+        position: absolute;
+        top: -9px;
+        right: -9px;
+        display: grid;
+        place-items: center;
+        width: 25px;
+        height: 25px;
+        border-radius: 50%;
+        background: #fff9ee;
+        font-size: 18px;
+      }
+      @media (max-width: 680px) {
+        #inspection {
+          left: 16px;
+        }
+      }
+      @media (max-height: 500px) {
+        #inspection {
+          width: 125px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div id="loc">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 10 12 2l9 8v10q0 1-1 1H4q-1 0-1-1Z" />
+          <path
+            stroke="none"
+            fill="#fff9ed"
+            d="M12 18C1 11 11 9 12 12c1-3 11-1 0 6"
+          /></svg
+        ><span id="room">거실</span>
+      </div>
+      <button id="turn" title="시점 회전 (R)" aria-label="시점 회전">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 11a8 8 0 1 1 2.5 7M4 5v6h6" />
+        </svg>
+      </button>
+      <button id="map" title="집 전체 보기 (M)" aria-label="집 전체 보기">
+        <svg viewBox="0 0 24 24">
+          <path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17" />
+        </svg>
+      </button>
+      <button id="sound" title="음악 켜기 / 끄기" aria-label="배경 음악">
+        <svg viewBox="0 0 24 24">
+          <path d="M9 18V5l11-2v13M9 9l11-2" />
+          <ellipse cx="6" cy="18" rx="3" ry="2.5" />
+          <ellipse cx="17" cy="16" rx="3" ry="2.5" />
+          <path id="mute" d="m3 2 18 20" stroke="#ec6859" />
+        </svg>
+      </button>
+    </header>
+    <button id="cycle" hidden title="다음 대상 (Q)">
+      <kbd>Q</kbd>다음 대상 <span></span> ›</button
+    ><button id="inspection" aria-label="내부 확대 화면 닫기" hidden>
+      <span>×</span></button
+    ><button id="action" hidden><kbd>E</kbd><span></span></button>
+    <footer>
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><b>이동</b><i></i
+      ><kbd>Shift</kbd><b>달리기</b><i></i><kbd>M</kbd><b>전체 보기</b>
+    </footer>
+    <div id="pad"><span></span></div>
+    <script type="module" src="/game/main.js"></script>
+  </body>
+</html>

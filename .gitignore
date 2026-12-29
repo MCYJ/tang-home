@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+src/*.jpeg
+/src/
+/dist/
+/preview/
+/project-context.md
+.env*
