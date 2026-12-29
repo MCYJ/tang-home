@@ -81,6 +81,7 @@ export function batch(root) {
     const key =
       o.material.isMeshStandardMaterial &&
       !o.material.map &&
+      !o.material.transparent &&
       !o.material.metalness &&
       o.material.side === T.FrontSide
         ? "solid"

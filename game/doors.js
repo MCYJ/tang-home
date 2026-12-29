@@ -1,9 +1,10 @@
+import { fabric } from "./surfaces.js";
 import { nearbyStorage, toggleStorage, updateStorage } from "./storage.js";
 import * as T from "three";
 import { group, box, ball, scene, batch } from "./art.js";
 import {
   doors,
-  nearestDoor,
+  nearbyDoors,
   toggleDoor,
   inSweep,
   stepDoors,
@@ -17,7 +18,23 @@ const models = doors.map((d) => {
   const panel = group(frame),
     w = d.length;
   const color = d.front ? 0x495b6d : 0xfaf4e6;
-  if (d.slide) {
+  if (d.curtain) {
+    const cloth = new T.PlaneGeometry(w, 2.369, 112, 26),
+      p = cloth.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) / w + 0.5,
+        v = p.getY(i) / 2.369 + 0.5;
+      const a = u * 14 * Math.PI + 0.27 * Math.sin(v * 4 + u * 3);
+      p.setXYZ(
+        i,
+        u * w,
+        2.369 * v + 0.025 + 0.01 * Math.sin(a) * (1 - v),
+        0.048 * Math.cos(a) + 0.007 * Math.sin(2 * a),
+      );
+    }
+    cloth.computeVertexNormals();
+    panel.add(new T.Mesh(cloth, fabric(0x68686e)));
+  } else if (d.slide) {
     box(panel, w / 2, 1.112, 0, w - 0.048, 2.18, 0.031, 0x232637);
     for (const x of [0.041, w - 0.041])
       box(panel, x, 1.114, 0, 0.076, 2.22, 0.068, color);
@@ -56,7 +73,7 @@ const models = doors.map((d) => {
   batch(panel);
   const mesh = panel.children[0];
   mesh.material.transparent = true;
-  mesh.material.side = T.FrontSide;
+  mesh.material.side = d.curtain ? T.DoubleSide : T.FrontSide;
   return { d, frame, panel, mesh };
 });
 const cycle = document.querySelector("#cycle");
@@ -72,9 +89,9 @@ function options(p) {
     return -(gaze.s * dx + gaze.c * dz) > Math.hypot(dx, dz) * 0.14;
   };
 
-  const door = nearestDoor(p, facing),
+  const door = nearbyDoors(p, facing),
     list = nearbyStorage(p).filter(facing);
-  if (door) list.unshift(door);
+  list.unshift(...door);
   if (
     !list.includes(choice) ||
     !manualAt ||
@@ -171,18 +188,25 @@ export function updateDoors(p, dt, overview, s, c, inside) {
           : "닫는 중"
         : blocked
           ? "한 걸음 물러나기"
-          : active.mesh
+          : active.curtain
             ? active.open
-              ? "닫기"
-              : "열기"
-            : active.open
-              ? "문 닫기"
-              : "문 열기");
+              ? "치기"
+              : "걷기"
+            : active.mesh
+              ? active.open
+                ? "닫기"
+                : "열기"
+              : active.open
+                ? "문 닫기"
+                : "문 열기");
     if (text.textContent !== label) text.textContent = label;
   }
   for (const { d, panel, mesh } of models) {
     const t = d.progress * d.progress * (3 - 2 * d.progress);
-    if (d.slide) {
+    if (d.curtain) {
+      panel.scale.x = 1 - 0.825 * t;
+      panel.position.x = d.name === "주방 커튼" ? d.length * 0.825 * t : 0;
+    } else if (d.slide) {
       panel.position.x = d.slide * t * (d.length - 0.02);
       panel.position.z = -0.105 * t;
     } else panel.rotation.y = (d.front ? 1 : -1) * Math.PI * 0.5 * t;

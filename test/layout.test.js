@@ -80,6 +80,7 @@ test("each door opens, blocks during travel and never closes on a person", () =>
       z: z - (d.side ? 0 : 0.56),
     };
     if (d.name === "거실 베란다") p.x = 0.54;
+    if (d.name === "현관 커튼") p.x = 7.01;
     assert.ok(valid(p.x, p.z), d.name);
     assert.equal(nearestDoor(p), d, d.name);
     assert.ok(!valid(x, z));
@@ -139,4 +140,22 @@ test("every storage front is reachable and can open and close independently", (t
     compartments.filter((d) => !available.has(d)).map((d) => d.name),
     [],
   );
+});
+
+test("utility and entry use curtains, bedroom has a solid window sill", () => {
+  assert.deepEqual(
+    doors
+      .filter((d) => d.curtain)
+      .map((d) => d.name)
+      .sort(),
+    ["주방 커튼", "현관 커튼"].sort(),
+  );
+  for (const z of [1.65, 3.22]) {
+    const crossing = doors.filter(
+      (d) => d.side && d.x === 7.4 && d.z < z && d.z + d.length > z,
+    );
+    assert.equal(crossing.length, 1);
+    assert.ok(crossing[0].curtain);
+  }
+  for (let z = 3.15; z < 6.5; z += 0.05) assert.equal(valid(0, z), false);
 });

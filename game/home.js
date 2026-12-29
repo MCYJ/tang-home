@@ -1,4 +1,15 @@
 import {
+  officeChair,
+  foldingChair,
+  plate,
+  makes,
+  jet,
+  pedestalFan,
+  wastebasket,
+  standingMirror,
+  rocker,
+} from "./fixtures.js";
+import {
   curtain,
   coat,
   display as screen,
@@ -115,7 +126,21 @@ for (const [a, b, c, d, type] of walls) {
   box(base, 0, 0.18, 0, len, 0.045, 0.155, cream);
   shadow(base, 0, 0, len * 1.48, 0.45);
   cuts.push({ g, side, x, z });
-  if (type) {
+  if (type === "bedWindow") {
+    box(g, 0, 0.59, 0, len, 0.84, 0.138, white);
+    box(g, 0, 2.392, 0, len, 0.238, 0.138, white);
+    for (let side of [-1, 1])
+      box(g, side * 1.435, 1.64, 0, 0.63, 1.318, 0.138, white);
+    box(g, 0, 1.644, 0, 2.32, 1.329, 0.057, night);
+    for (let u of [-1.14, 0, 1.14])
+      box(g, u, 1.631, 0, 0.071, 1.31, 0.159, cream, 0.008);
+    for (let y of [1.01, 2.283])
+      box(g, 0, y, 0, 2.35, 0.078, 0.186, cream, 0.008);
+    box(g, 0, 0.967, 0.047, 2.39, 0.041, 0.209, white);
+    box(g, 0.784, 0.46, 0.075, 0.088, 0.13, 0.016, white);
+    tube(g, 0.784, 0.46, 0.086, 0.031, 0.009, 0x635f65).rotation.x =
+      Math.PI / 2;
+  } else if (type) {
     box(g, 0, 1.31, 0, len, 2.32, 0.06, night);
     for (let i of [-1, 0, 1])
       box(g, i * (len / 2 - 0.04), 1.32, 0, 0.075, 2.4, 0.14, cream);
@@ -297,6 +322,7 @@ for (let y of [1.25, 1.73]) {
   tube(ac, 0, y, 0.228, 0.193, 0.03, 0xb9c6cd).rotation.x = Math.PI / 2;
   tube(ac, 0, y, 0.244, 0.17, 0.03, cream).rotation.x = Math.PI / 2;
 }
+plate(ac, makes.tower, 0, 1.73, 0.255, 0.105);
 const desk = item(1.64, 0.44, 1.66, 0.72);
 for (let s of [-1, 1])
   for (let t of [-1, 1])
@@ -305,11 +331,13 @@ box(desk, 0, 0.76, 0, 1.69, 0.075, 0.74, walnut, 0.012);
 box(desk, 0, 0.812, 0.1, 1.19, 0.018, 0.48, dark);
 box(desk, 0, 1, -0.24, 0.08, 0.4, 0.07, black);
 screen(desk, 0.09, 1.25, -0.176, 1.02, 0.52);
+plate(desk, makes.monitor, 0.09, 1.25 - 0.253, -0.157, 0.069, 0, true);
 const stand = group(desk, -0.59, 0, 0.045);
 stand.rotation.y = 0.38;
 box(stand, 0, 0.833, 0, 0.36, 0.023, 0.26, 0xc4c8cc);
 box(stand, 0, 0.981, -0.084, 0.085, 0.29, 0.036, 0x9499a0);
 screen(stand, 0, 1.265, 0, 0.425, 0.298);
+plate(stand, makes.laptop, 0, 1.123, 0.019, 0.064, 0, true);
 const laptop = group(stand, 0, 1.041, 0.115);
 laptop.rotation.x = 0.62;
 box(laptop, 0, 0, 0, 0.431, 0.029, 0.286, 0xbac1ca);
@@ -421,45 +449,10 @@ for (const y of [1.25, 1.73]) {
   }
 }
 box(ac, 0, 0.811, 0.23, 0.059, 0.013, 0.006, chrome);
-function chair(x, z) {
-  const g = item(x, z, 0.51, 0.5, 1.05, -0.33);
-  for (let j = 0; j < 5; j++)
-    ball(
-      g,
-      0.253 * Math.sin(j * 1.257),
-      0.04,
-      0.253 * Math.cos(j * 1.257),
-      0.038,
-      0.04,
-      0.039,
-      0x161618,
-    );
-  box(g, 0, 0.907, 0.284, 0.078, 0.505, 0.037, 0x38383b);
-
-  tube(g, 0, 0.24, 0, 0.043, 0.45, dark);
-  for (let i = 0; i < 5; i++) {
-    let a = i * 1.257;
-    box(
-      g,
-      0.13 * Math.sin(a),
-      0.06,
-      0.13 * Math.cos(a),
-      0.047,
-      0.062,
-      0.27,
-      dark,
-    ).rotation.y = a;
-  }
-  box(g, 0, 0.49, 0, 0.51, 0.12, 0.51, 0x464358, 0.056);
-  box(g, 0, 0.77, 0.22, 0.5, 0.63, 0.068, fabric(0x494951), 0.034).rotation.x =
-    0.12;
-  box(g, 0, 1.14, 0.26, 0.34, 0.15, 0.1, dark, 0.045);
-  for (let s of [-1, 1]) {
-    box(g, s * 0.245, 0.592, 0, 0.035, 0.195, 0.048, 0x282831);
-    box(g, s * 0.245, 0.695, 0, 0.087, 0.045, 0.346, 0x25252c);
-  }
-}
-chair(1.45, 1.1);
+plate(desk, makes.notebook, 0.294, 0.86, 0.088, 0.073, 0, true);
+officeChair(item(1.624, 1.833, 0.584, 0.613, 1.248, 0.56), true);
+officeChair(item(0.494, 1.166, 0.608, 0.568, 1.269, -1.317), false);
+foldingChair(item(3.618, 1.095, 0.463, 0.502, 1.07, 1.44));
 rack(3.25, 0.4, 1.36);
 shelf(item(0.69, 2.8, 0.92, 0.35, 1.24, Math.PI), 0.92, 3);
 const table = item(2, 2.67, 1.27, 0.55);
@@ -508,11 +501,8 @@ for (let j = 0; j < 10; j++)
     0.104,
     j % 2 ? red : cream,
   );
-const vacuum = item(3.32, 2.84, 0.31, 0.305, 1.15);
-box(vacuum, 0, 0.071, 0, 0.31, 0.125, 0.275, black);
-tube(vacuum, 0, 0.702, 0, 0.03, 1.25, dark);
-tube(vacuum, 0, 1.17, 0, 0.089, 0.34, black);
-box(vacuum, 0.077, 1.35, 0, 0.21, 0.062, 0.083, black);
+jet(item(3.41, 2.795, 0.34, 0.397, 1.34, Math.PI - 0.21));
+wastebasket(item(2.822, 2.818, 0.282, 0.28));
 const intercom = group(scene, 2.85, 1.42, 3.006);
 box(intercom, 0, 0, 0, 0.29, 0.29, 0.068, white);
 box(intercom, 0.035, 0.015, -0.035, 0.14, 0.113, 0.012, black);
@@ -529,11 +519,13 @@ line(
   0.006,
   cream,
 );
-box(intercom, 0.018, -0.314, 0, 0.102, 0.176, 0.027, white);
-for (let i = 0; i < 3; i++)
-  box(intercom, 0.018, -0.26 - 0.05 * i, -0.019, 0.086, 0.042, 0.013, cream);
+rocker(intercom, 0.198, -0.327, 0.014, 3);
+plate(intercom, makes.intercom, 0.028, -0.076, -0.036, 0.085, Math.PI);
+box(intercom, 0.292, -1.125, 0.012, 0.091, 0.112, 0.028, cream);
+tube(intercom, 0.292, -1.125, -0.012, 0.03, 0.031, black).rotation.x =
+  Math.PI / 2;
 // Kitchen
-const folding = item(3.348, 1.151, 0.608, 0.608);
+const folding = item(2.98, 1.132, 0.608, 0.608);
 tube(folding, 0, 0.649, 0, 0.315, 0.045, white);
 for (let i of [-1, 1])
   for (let j of [-1, 1])
@@ -639,7 +631,8 @@ tube(kit, 0.73, 1.213, 0, 0.211, 0.042, cream);
 ball(kit, 0.73, 1.26, 0, 0.052, 0.047, 0.052, dark);
 for (let s of [-1, 1])
   box(kit, 0.73 + s * 0.216, 1.14, 0, 0.09, 0.048, 0.08, dark);
-box(kit, -0.955, 1.447, -0.055, 0.503, 0.265, 0.426, 0xab936f);
+box(kit, -0.915, 1.447, -0.018, 0.397, 0.265, 0.365, 0xab936f).rotation.y =
+  0.64;
 for (let i = 0; i < 4; i++)
   tube(
     kit,
@@ -678,6 +671,7 @@ for (let i = 0; i < 3; i++) {
   tube(bottle, 0, h * 0.462, 0, 0.046, h * 0.194, [red, 0x344373, 0x8f2724][i]);
   tube(bottle, 0, h, 0, 0.024, 0.031, dark);
 }
+plate(kit, makes.hood, 0.766, 1.612, 0.393, 0.087, 0, true);
 const cart = item(8.564, 1.651, 0.425, 0.668, 0.902, -Math.PI / 2);
 for (let y of [0.147, 0.496, 0.834]) {
   box(cart, 0, y, 0, 0.664, 0.101, 0.401, 0x777784);
@@ -689,11 +683,14 @@ for (let j of [-1, 1])
     box(cart, j * 0.29, 0.472, k * 0.167, 0.021, 0.837, 0.023, dark);
     ball(cart, j * 0.29, 0.054, k * 0.167, 0.053, 0.053, 0.019, black);
   }
-box(fixed, 7.324, 1.444, 0.758, 0.027, 0.15, 0.159, white);
-box(fixed, 7.305, 1.444, 0.758, 0.016, 0.091, 0.123, dark);
-const hallMirror = group(scene, 5.43, 0.92, 4.341);
-box(hallMirror, 0, 0, 0, 0.403, 1.817, 0.046, wood);
-box(hallMirror, 0, 0, -0.027, 0.363, 1.76, 0.013, 0xa2b8c6);
+const kitchenControls = group(scene, 7.327, 1.288, 2.24);
+box(kitchenControls, 0, 0, 0, 0.027, 0.15, 0.129, white);
+box(kitchenControls, -0.017, 0.022, 0, 0.013, 0.054, 0.091, dark);
+rocker(kitchenControls, 0, 0, 0.285, 1, -Math.PI / 2);
+const bathSwitch = group(scene, 5.116, 1.213, 4.373);
+rocker(bathSwitch, 0, 0, 0, 1);
+const hallMirror = standingMirror();
+block(5.502, 4.191, 0.417, 0.36);
 const laundry = item(5.057, 4.064, 0.433, 0.421);
 tube(laundry, 0, 0.174, 0, 0.183, 0.337, 0x726871, 0.233);
 for (let i = 0; i < 3; i++)
@@ -710,7 +707,7 @@ for (let i = 0; i < 3; i++)
   ).rotation.y = i * 0.421;
 faceRug(fixed);
 for (let i = 0; i < 3; i++)
-  tube(kit, -0.94 + i * 0.111, 1.038, 0.19, 0.05, 0.17, palette[i]);
+  tube(kit, -1.136 + i * 0.082, 1.004, 0.291, 0.036, 0.101, palette[i]);
 const shoe = item(8.15, 2.56, 1.34, 0.36, 1.34);
 plant(shoe, 0.32, 1.34, 0, 0.62);
 rug(8.2, 3.27, 0.82, 0.54, blue);
@@ -749,52 +746,11 @@ const guitar = item(0.335, 3.461, 0.317, 0.464, 1.43, 1.01);
 guitar.rotation.z = -0.128;
 lesPaul(guitar);
 item(3.389, 6.092, 0.605, 0.593);
-const fan = item(3.044, 4.81, 0.433, 0.433, false, -1.99);
-tube(fan, 0, 0.04, 0, 0.213, 0.08, cream);
-tube(fan, 0, 0.39, 0, 0.03, 0.71, white);
-tube(fan, 0, 0.77, -0.058, 0.078, 0.19, white).rotation.x = Math.PI / 2;
-for (const s of [-1, 1]) {
-  for (let j = 0; j < 22; j++) {
-    const a = (j * Math.PI) / 22;
-    box(
-      fan,
-      0,
-      0.77,
-      0.04 + s * 0.062,
-      0.004,
-      0.484,
-      0.005,
-      0xaaaaae,
-      0,
-    ).rotation.z = a;
-  }
-  for (const radius of [0.12, 0.209, 0.244]) {
-    const hoop = new T.Mesh(
-      new T.TorusGeometry(radius, 0.003, 6, 52),
-      new T.MeshStandardMaterial({ color: 0xdbdbdb }),
-    );
-    hoop.position.set(0, 0.77, 0.04 + s * 0.062);
-    fan.add(hoop);
-  }
-}
-
-for (let i = 0; i < 3; i++) {
-  let a = i * 2.094;
-  ball(
-    fan,
-    0.115 * Math.sin(a),
-    0.77 + 0.115 * Math.cos(a),
-    0.07,
-    0.075,
-    0.12,
-    0.018,
-    blue,
-  ).rotation.z = -a;
-}
-ball(fan, 0, 0.77, 0.11, 0.062, 0.062, 0.035, cream);
+pedestalFan(item(3.044, 4.81, 0.433, 0.433, false, -0.958));
 const bedAC = group(scene);
 box(bedAC, 0.898, 2.06, 3.325, 1.04, 0.37, 0.36, white, 0.06);
 box(bedAC, 0.898, 1.98, 3.509, 0.87, 0.072, 0.012, dark);
+plate(bedAC, makes.ac, 0.898, 2.117, 3.508, 0.157);
 bear(fixed, 2.476, 0, 3.345, 1.1);
 block(2.476, 3.345, 0.34, 0.27);
 
@@ -917,6 +873,8 @@ batch(fixed);
 for (const { g } of tall) batch(g);
 export function cutaway(x, z, overview, s, c, inside) {
   nets.visible = inside || (x > 0.11 && !overview);
+  kitchenControls.visible = inside || (!overview && x < 7.32 && s < 0);
+  bathSwitch.visible = inside || (!overview && z < 4.38 && c < 0);
   if (inside) {
     for (const obj of [...cuts, ...tall]) obj.g.visible = true;
     intercom.visible =
@@ -930,7 +888,7 @@ export function cutaway(x, z, overview, s, c, inside) {
   const behind = (a, b, side) =>
     side ? (x - a) * Math.sign(s) > 0.08 : (z - b) * Math.sign(c) > 0.08;
   intercom.visible = behind(0, 3.1, false) && c < 0 && !overview;
-  hallMirror.visible = behind(0, 4.45, false) && c < 0 && !overview;
+  hallMirror.visible = overview || x < 5.19 || x > 5.81 || z > 4.45 || c < 0;
   corner.visible =
     overview ||
     (x > 3.85 && z > 4.45) ||

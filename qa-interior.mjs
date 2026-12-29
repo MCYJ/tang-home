@@ -15,10 +15,19 @@ try {
   await p.waitForSelector("canvas", { timeout: 4500 });
   for (const [name, x, z, yaw, pitch] of [
     ["view", 3.82, 2.16, 1.1, -0.232],
+    ["chairs", 2.71, 2.79, 0.92, -0.54],
+    ["fixed", 3.27, 2.17, -0.27, -0.64],
     ["work", 2.39, 2.21, 0.34, -0.32],
     ["sleep", 3.39, 3.86, 2.18, -0.33],
     ["cook", 4.66, 2.966, -0.47, -0.22],
     ["wash", 4.47, 4.975, -2.29, -0.4],
+    ["cleaning", 3.49, 1.5, 2.89, -0.55],
+    ["mirror", 5.94, 2.68, 2.87, -0.368],
+    ["rails", 3.54, 1.582, 1.51, 0.55],
+    ["fan", 2.116, 4.041, -2.227, -0.67],
+    ["curtains", 5.646, 2.418, -1.609, -0.16],
+    ["calendar", 4.53, 1.843, 0.08, -0.72],
+    ["oven", 5.491, 1.851, 0.149, -0.294],
     ["store", 7.18, 4.4, 2.37, -0.21],
   ]) {
     if (name !== "view")
@@ -54,6 +63,26 @@ try {
       },
       [x, z, a, t],
     );
+  for (const [z, curtain, room] of [
+    [1.66, "주방 커튼", "다용도실"],
+    [3.22, "현관 커튼", "현관"],
+  ]) {
+    const action = p.locator("#action").filter({ hasText: curtain });
+    await pose(6.92, z, -Math.PI / 2, -0.14);
+    await action.filter({ hasText: "걷기" }).waitFor({ timeout: 5000 });
+    await action.click();
+    await action.filter({ hasText: "치기" }).waitFor({ timeout: 5000 });
+    await p.keyboard.down("w");
+    await p
+      .locator("#room")
+      .filter({ hasText: room })
+      .waitFor({ timeout: 5000 });
+    await p.keyboard.up("w");
+    await pose(6.92, z, -Math.PI / 2, -0.14);
+    await action.filter({ hasText: "치기" }).waitFor({ timeout: 5000 });
+    await p.keyboard.press("e");
+    await action.filter({ hasText: "걷기" }).waitFor({ timeout: 5000 });
+  }
   await pose(4.45, 1.891, 0, -0.34);
   await p
     .locator("#action")

@@ -1,8 +1,9 @@
+import { mirrorPose } from "./fixtures.js";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import { compartments } from "./storage.js";
 import * as T from "three";
 import { scene, group, box, tube, glow, batch } from "./art.js";
-import { rooms, doors } from "./layout.js";
+import { rooms, doors, walls } from "./layout.js";
 
 // A separate interior pass keeps full-height walls and ceiling fixtures out of the map.
 function shell() {
@@ -20,9 +21,46 @@ function shell() {
       paint,
       0,
     );
+  // Run the same profile across wall junctions and door lintels.
+  const trim = (x, z, length, side, y) => {
+    const strip = group(g, x, y, z);
+    strip.rotation.y = side ? Math.PI / 2 : 0;
+    for (const [drop, height, width] of [
+      [0.014, 0.03, 0.209],
+      [0.037, 0.021, 0.19],
+      [0.054, 0.015, 0.17],
+      [0.068, 0.016, 0.176],
+    ]) {
+      box(strip, 0, -drop, 0, length + 0.139, height, width, 0xfaf8f4, 0.003);
+    }
+  };
+  for (const [a, b, c, d] of walls)
+    trim((a + c) / 2, (b + d) / 2, c - a + d - b, a === c, 2.5);
   for (const d of doors) {
+    trim(
+      d.x + (d.side ? 0 : d.length / 2),
+      d.z + (d.side ? d.length / 2 : 0),
+      d.length,
+      d.side,
+      2.5,
+    );
+
     const frame = group(g, d.x, 0, d.z);
     frame.rotation.y = d.side ? -Math.PI / 2 : 0;
+    if (d.curtain) {
+      box(
+        frame,
+        d.length / 2,
+        2.422,
+        0,
+        d.length + 0.02,
+        0.047,
+        0.049,
+        0x87868a,
+      );
+      box(frame, d.length / 2, 2.473, 0, d.length + 0.021, 0.058, 0.088, paint);
+      continue;
+    }
     box(frame, d.length / 2, 2.392, 0, d.length + 0.033, 0.29, 0.135, paint);
     box(
       frame,
@@ -60,7 +98,11 @@ function shell() {
   box(g, 6.09, 2.467, 1.145, 2.15, 0.062, 0.087, paint);
   for (const side of [-1, 1]) {
     box(g, 2, 2.439, 1.55 + side * 1.314, 4, 0.136, 0.41, paint);
-    box(g, 2, 2.397, 1.55 + side * 1.098, 4, 0.067, 0.036, paint);
+    box(g, 2, 2.397, 1.55 + side * 1.098, 3.226, 0.067, 0.036, paint);
+    box(g, 2 + side * 1.586, 2.397, 1.55, 0.036, 0.067, 2.213, paint);
+    trim(2, 1.55 + side * 1.55, 4, false, 2.373);
+    if (side < 0) trim(0, 1.55, 3.1, true, 2.373);
+
     box(g, 2 + side * 1.8, 2.439, 1.55, 0.41, 0.136, 2.223, paint);
   }
   box(g, 6.01, 2.392, 1.975, 2.78, 0.21, 0.242, paint);
@@ -136,15 +178,19 @@ function mirrors(renderer) {
     const located = x < (z < 3.1 ? 4.1 : 3.85) && x > 0;
     let glass = located;
     pane.visible = true;
+    pane.rotation.set(0, 0, 0);
     if (located) {
       const bedroom = z > 3.1,
-        door = doors[bedroom ? 4 : 3];
-      if (door.progress > 0) {
-        pane.position.set(0.034, 1.326, bedroom ? 5.48 : 0.88);
-        pane.scale.set(bedroom ? 1.97 : 1.7, 2.171, 1);
+        door = doors.find((d) => d.name === "거실 베란다");
+      if (bedroom) {
+        pane.position.set(0.033, 1.646, 4.8);
+        pane.scale.set(2.235, 1.198, 1);
+      } else if (door.progress > 0) {
+        pane.position.set(0.034, 1.326, 0.88);
+        pane.scale.set(1.7, 2.171, 1);
       } else {
-        pane.position.set(0.033, 1.25, bedroom ? 4.81 : 1.55);
-        pane.scale.set(bedroom ? 3.22 : 2.965, 2.15, 1);
+        pane.position.set(0.033, 1.25, 1.55);
+        pane.scale.set(2.965, 2.15, 1);
       }
       pane.rotation.y = Math.PI / 2;
     } else if (x > 3.85 && x < 5.65 && z > 4.45 && !bath.progress) {
@@ -152,9 +198,15 @@ function mirrors(renderer) {
       pane.scale.set(0.583, 0.714, 1);
       pane.rotation.y = -Math.PI / 2;
     } else if (x >= 3.85 && x < 7.4 && z < 4.4) {
-      pane.position.set(5.43, 0.92, 4.305);
+      const m = mirrorPose;
+      pane.position.set(
+        m.x,
+        m.y + 0.026 * Math.sin(m.tilt),
+        m.z - 0.026 * Math.cos(m.tilt),
+      );
+      pane.rotation.x = m.tilt;
       pane.rotation.y = Math.PI;
-      pane.scale.set(0.36, 1.75, 1);
+      pane.scale.set(0.366, 1.714, 1);
     } else pane.visible = false;
     pane.material.uniforms.color.value.setRGB(
       ...(glass ? [0.125, 0.151, 0.2] : [0.84, 0.86, 0.88]),

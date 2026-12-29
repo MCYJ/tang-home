@@ -1,3 +1,4 @@
+import { plate, makes, wallCalendar } from "./fixtures.js";
 import * as T from "three";
 import { group, box, tube, ball, batch, scene, texture } from "./art.js";
 import { roomAt, clearanceChecks, radius, valid } from "./layout.js";
@@ -75,6 +76,8 @@ function cabinet(
         0.019,
         i === 5 ? colors[0] : cream,
       );
+    box(shell, 0, 0, 0, w, h, 0.034, color);
+    plate(shell, makes.washer, 0, 0.338, 0.019, 0.17);
     box(panel, 0, 0.021, 0.3, w, 0.05, 0.609, dark);
     box(panel, 0, 0.05, 0.3, w - 0.088, 0.019, 0.516, 0x71879b);
     box(panel, 0, 0.066, 0.526, 0.339, 0.026, 0.031, steel);
@@ -132,40 +135,20 @@ function cabinet(
         0.045,
         dark,
       );
+      if (style === "freeze")
+        plate(panel, makes.fridge, 0, 0.264, 0.033, 0.181);
       box(panel, 0, -h * 0.26, -0.081, w - 0.132, 0.128, 0.115, 0x9ebcc6);
       if (style === "chill") {
-        box(panel, 0, 0.169, 0.035, 0.434, 0.503, 0.019, cream);
-        const calendar = texture((c, n) => {
-          c.fillStyle = "#384983";
-          c.fillRect(0, 0, n, n);
-          c.fillStyle = "#fff9f5";
-          c.fillRect(27, 25, n - 54, n - 50);
-          c.fillStyle = "#20202a";
-          c.font = "bold 57px sans-serif";
-          c.fillText("2026", 65, 94);
-          c.font = "26px sans-serif";
-          c.fillText("DECEMBER", 262, 92);
-          for (let j = 0; j < 7; j++) {
-            c.fillStyle = j === 0 ? "#bb3938" : "#232536";
-            c.font = "bold 18px sans-serif";
-            c.fillText("SMTWTFS"[j], 67 + j * 62, 153);
-            for (let k = 0; k < 5; k++) {
-              const day = k * 7 + j - 1;
-              if (day < 1 || day > 31) continue;
-              c.font = "22px sans-serif";
-              c.fillText(String(day), 60 + j * 62, 207 + k * 59);
-            }
-          }
-        });
+        box(panel, 0, 0.053, 0.037, 0.576, 0.556, 0.012, cream);
         box(
           panel,
           0,
-          0.169,
-          0.05,
-          0.43,
-          0.501,
-          0.002,
-          new T.MeshStandardMaterial({ map: calendar }),
+          0.053,
+          0.045,
+          0.571,
+          0.552,
+          0.003,
+          new T.MeshStandardMaterial({ map: wallCalendar() }),
           0,
         );
       } else
@@ -209,6 +192,18 @@ function cabinet(
           0.023,
         );
     } else if (style === "oven") {
+      plate(panel, makes.oven, -0.031, -0.119, 0.031, 0.101, 0, true);
+      for (let i = 0; i < 5; i++)
+        box(
+          shell,
+          -w / 2 - 0.001,
+          -0.085 + i * 0.021,
+          -0.152,
+          0.009,
+          0.007,
+          0.171,
+          dark,
+        );
       box(panel, -0.027, 0, 0.019, w - 0.096, h - 0.069, 0.016, dark);
       box(panel, w * 0.407, 0, 0.037, 0.023, h * 0.68, 0.029, steel);
       tube(shell, 0, -0.122, -0.201, 0.132, 0.022, cream);
@@ -289,7 +284,7 @@ function cabinet(
     lid,
     open: false,
     progress: 0,
-    reach: drawer ? depth * 0.65 : lid || y > 1.67 ? 0 : w,
+    reach: drawer ? depth * 0.65 : lid || style === "oven" || y > 1.67 ? 0 : w,
   });
 }
 
@@ -360,7 +355,18 @@ export function buildStorage() {
       "cupboard",
     );
   }
-  cabinet("주방", "전자레인지", 5.17, 1.138, 0.582, 0.49, 0.361, 0.44, "oven");
+  cabinet(
+    "주방",
+    "전자레인지",
+    5.328,
+    1.138,
+    0.548,
+    0.424,
+    0.361,
+    0.376,
+    "oven",
+    0.64,
+  );
   for (let i = 0; i < 4; i++)
     cabinet(
       "안방",

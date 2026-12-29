@@ -21,8 +21,8 @@ export const walls = [
   [-1.3, 3.25, -1.3, 6.5, "glass"],
   [-1.3, 6.5, 5.65, 6.5],
   [0, 0, 0, 1.75, "glass"],
-  [0, 2.79, 0, 3.66, "glass"],
-  [0, 4.49, 0, 6.5, "glass"],
+  [0, 2.79, 0, 3.1, "glass"],
+  [0, 3.1, 0, 6.5, "bedWindow"],
   [0, 3.1, 3.85, 3.1],
   [3.85, 3.1, 3.85, 3.24],
   [3.85, 4.23, 3.85, 6.5],
@@ -38,7 +38,7 @@ export const walls = [
   [8.9, 4.3, 8.9, 6, "glass"],
   [8.9, 6, 8.9, 6.5],
   [7.4, 0, 7.4, 1.23],
-  [7.4, 2.13, 7.4, 2.3],
+  [7.4, 2.13, 7.4, 2.755],
   [7.4, 1, 8.9, 1],
   [7.4, 2.3, 8.9, 2.3],
 ];
@@ -81,8 +81,24 @@ export const doors = [
   { name: "화장실", x: 4, z: 4.45, length: 0.95 },
   { name: "작은방", x: 6.12, z: 3.7, length: 0.97 },
   { name: "거실 베란다", x: 0, z: 1.75, length: 1.04, side: true, slide: -1 },
-  { name: "안방 베란다", x: 0, z: 3.66, length: 0.83, side: true, slide: 1 },
-  { name: "다용도실", x: 7.4, z: 1.23, length: 0.9, side: true, slide: -1 },
+  {
+    name: "현관 커튼",
+    x: 7.4,
+    z: 2.755,
+    length: 0.945,
+    side: true,
+    slide: -1,
+    curtain: true,
+  },
+  {
+    name: "주방 커튼",
+    x: 7.4,
+    z: 1.23,
+    length: 0.9,
+    side: true,
+    slide: -1,
+    curtain: true,
+  },
   { name: "현관", x: 8.815, z: 2.72, length: 0.89, side: true, front: true },
 ].map((d) => ({ ...d, open: false, progress: 0 }));
 function local(d, x, z) {
@@ -90,20 +106,19 @@ function local(d, x, z) {
     ? [z - d.z, (d.x - x) * (d.front ? -1 : 1)]
     : [x - d.x, z - d.z];
 }
-export function nearestDoor({ x, z }, facing = () => true) {
-  let best,
-    dist = Infinity;
+export function nearestDoor(p, facing) {
+  return nearbyDoors(p, facing)[0];
+}
+export function nearbyDoors({ x, z }, facing = () => true) {
+  const choices = [];
   for (const d of doors) {
     const [u, v] = local(d, x, z);
     if (!facing(d)) continue;
     if (u < -0.055 || u > d.length + 0.055) continue;
     const r = Math.hypot(u - d.length / 2, v);
-    if (r < dist && r < (v > 0 && !d.slide ? 1.37 : 1.04)) {
-      best = d;
-      dist = r;
-    }
+    if (r < (v > 0 && !d.slide ? 1.37 : 1.04)) choices.push({ d, r });
   }
-  return best;
+  return choices.sort((a, b) => a.r - b.r).map((o) => o.d);
 }
 function touches(u, v, length) {
   return Math.hypot(Math.max(-u, 0, u - length), v) < radius + 0.039;
