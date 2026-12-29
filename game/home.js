@@ -1,5 +1,6 @@
 import {
   officeChair,
+  peripherals,
   foldingChair,
   plate,
   makes,
@@ -337,41 +338,41 @@ stand.rotation.y = 0.38;
 box(stand, 0, 0.833, 0, 0.36, 0.023, 0.26, 0xc4c8cc);
 box(stand, 0, 0.981, -0.084, 0.085, 0.29, 0.036, 0x9499a0);
 screen(stand, 0, 1.265, 0, 0.425, 0.298);
-plate(stand, makes.laptop, 0, 1.123, 0.019, 0.064, 0, true);
+plate(stand, makes.laptop, 0, 1.123, 0.019, 0.086, 0, true);
 const laptop = group(stand, 0, 1.041, 0.115);
 laptop.rotation.x = 0.62;
-box(laptop, 0, 0, 0, 0.431, 0.029, 0.286, 0xbac1ca);
-box(laptop, 0, 0.017, -0.037, 0.39, 0.009, 0.152, black);
+box(laptop, 0, 0, 0, 0.425, 0.018, 0.286, 0xa6a9ae);
+box(laptop, 0, 0.009, -0.037, 0.342, 0.004, 0.152, black);
 for (let j = 0; j < 5; j++)
   for (let i = 0; i < 12; i++)
     box(
       laptop,
-      -0.174 + i * 0.0315,
-      0.023,
+      -0.154 + i * 0.028,
+      0.012,
       -0.096 + j * 0.029,
       0.027,
       0.004,
       0.023,
-      0x555666,
+      0x28282b,
       0,
     );
-box(laptop, 0, 0.017, 0.088, 0.132, 0.004, 0.078, 0x94989c);
-for (let i = 0; i < 4; i++) bear(desk, -0.16 + i * 0.118, 0.821, -0.062, 0.34);
-box(desk, 0.1, 0.84, 0.2, 0.52, 0.035, 0.17, cream);
-for (let i = 0; i < 12; i++)
-  for (let j = 0; j < 4; j++)
+box(laptop, 0, 0.009, 0.088, 0.164, 0.001, 0.092, 0x95999f);
+for (const side of [-1, 1])
+  for (let i = 0; i < 36; i++)
     box(
-      desk,
-      -0.132 + i * 0.042,
-      0.863,
-      0.14 + j * 0.039,
-      0.036,
-      0.012,
-      0.034,
-      i === 11 ? red : 0xbac5cb,
-      0.004,
+      laptop,
+      side * 0.191,
+      0.0094,
+      -0.108 + i * 0.004,
+      0.021,
+      0.0004,
+      0.0016,
+      0x555659,
+      0,
     );
-ball(desk, 0.5, 0.856, 0.2, 0.052, 0.035, 0.074, white);
+
+for (let i = 0; i < 4; i++) bear(desk, -0.16 + i * 0.118, 0.821, -0.062, 0.34);
+peripherals(desk);
 screen(desk, 0.097, 0.993, 0.068, 0.516, 0.287);
 for (let i = 0; i < 4; i++)
   box(
@@ -449,7 +450,7 @@ for (const y of [1.25, 1.73]) {
   }
 }
 box(ac, 0, 0.811, 0.23, 0.059, 0.013, 0.006, chrome);
-plate(desk, makes.notebook, 0.294, 0.86, 0.088, 0.073, 0, true);
+
 officeChair(item(1.624, 1.833, 0.584, 0.613, 1.248, 0.56), true);
 officeChair(item(0.494, 1.166, 0.608, 0.568, 1.269, -1.317), false);
 foldingChair(item(3.618, 1.095, 0.463, 0.502, 1.07, 1.44));
@@ -487,8 +488,7 @@ line(
 box(table, 0.012, 0.407, -0.112, 0.158, 0.021, 0.09, 0x14161d);
 for (let j = 0; j < 2; j++) bear(table, -0.151 + j * 0.103, 0.391, 0.16, 0.33);
 box(table, 0.18, 0.412, 0, 0.31, 0.035, 0.23, blue).rotation.y = 0.24;
-tube(table, 0.46, 0.48, 0.1, 0.066, 0.174, red);
-tube(table, 0.46, 0.569, 0.1, 0.055, 0.005, dark);
+can(table, 0.46, 0.393, 0.1, "pepper", 2.75);
 box(table, 0.391, 0.409, -0.128, 0.147, 0.037, 0.156, 0xc5dae0);
 for (let j = 0; j < 10; j++)
   box(
@@ -542,8 +542,8 @@ for (let i = 0; i < 3; i++)
     0.181,
     [white, blue, cream][i],
   ).rotation.y = i * 0.239;
-can(folding, -0.143, 0.675, 0.124);
-can(folding, -0.202, 0.675, -0.053, 0x2e394e);
+can(folding, -0.143, 0.675, 0.124, "pepper", 0.56);
+can(folding, -0.202, 0.675, -0.053, "pepsi", 0.28);
 box(folding, 0.113, 0.691, 0.148, 0.17, 0.022, 0.086, 0x1c2224).rotation.y =
   -0.436;
 tube(folding, -0.016, 0.764, -0.222, 0.056, 0.178, white);

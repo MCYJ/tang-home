@@ -5,15 +5,14 @@ const white = 0xf7f7f6,
   black = 0x17181c,
   graphite = 0x34353c,
   silver = 0xa9a9ae;
-// Plain nameplates. Samsung confirmed, other brands are provisional.
+// Plain nameplates. Unconfirmed brands are provisional.
 export const makes = {
   vacuum: "SAMSUNG",
   fan: "Shinil",
   fridge: "SAMSUNG",
   oven: "SK magic",
   monitor: "LG",
-  laptop: "ASUS",
-  notebook: "Lenovo",
+  laptop: "MacBook Pro",
   washer: "SAMSUNG",
   tower: "SAMSUNG",
   ac: "SAMSUNG",
@@ -112,7 +111,25 @@ export function jet(g) {
   );
   cup.castShadow = false;
   tube(motor, 0, -0.133, 0, 0.062, 0.011, 0x7f838b);
-  tube(motor, 0, 0.033, 0, 0.069, 0.047, black);
+  // Print directly on the motor collar. The UV seam faces the handle.
+  const collar = texture((c, n) => {
+    c.fillStyle = "#17181c";
+    c.fillRect(0, 0, n, n);
+    c.fillStyle = "#eeeeef";
+    c.font = "bold 130px Arial";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(makes.vacuum, n / 2, n / 2, 104);
+  });
+  tube(
+    motor,
+    0,
+    0.033,
+    0,
+    0.069,
+    0.047,
+    new T.MeshStandardMaterial({ map: collar, roughness: 0.48 }),
+  ).rotation.y = Math.PI;
   tube(motor, 0, 0.085, 0, 0.074, 0.064, 0x949399);
   for (let i = 0; i < 80; i++) {
     const a = (i * Math.PI) / 40;
@@ -142,7 +159,7 @@ export function jet(g) {
     black,
   );
   box(g, 0, 1.257, 0.02, 0.049, 0.046, 0.059, graphite, 0.011);
-  plate(motor, makes.vacuum, 0, 0.033, 0.071, 0.09, 0, true);
+
   line(
     g,
     [
@@ -599,4 +616,81 @@ export function foldingChair(g) {
   drape(g, 0.957, 0.234, 0.557, 0x161727);
   drape(g, 1.011, 0.187, 0.469, 0xc9d6e9);
   drape(g, 1.055, 0.159, 0.302, 0x55383b);
+}
+
+export function peripherals(desk) {
+  const kb = group(desk, 0.098, 0.821, 0.206);
+  box(kb, 0, 0.009, 0, 0.472, 0.018, 0.158, 0x55565b, 0.007);
+  const layout = [
+    "esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 ✧ ▣ 1 2 3 ⌁ ◉ − +",
+    "` 1 2 3 4 5 6 7 8 9 0 - = delete ins home pg↑ num / * −",
+    "tab Q W E R T Y U I O P [ ] | del end pg↓ 7 8 9 +",
+    "caps A S D F G H J K L : ' enter _ _ _ 4 5 6 _",
+    "shift Z X C V B N M , . ? shift _ ↑ _ 1 2 3 ↵",
+    "ctrl fn opt cmd space cmd opt ctrl ← ↓ → 0 . _",
+  ];
+  const map = texture((c, n) => {
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillStyle = "#fafafa";
+    c.font = "bold 31px Arial";
+    c.fillText("logi", 512, 48);
+    layout.forEach((row, j) => {
+      const keys = row.split(" "),
+        widths = keys.map(
+          (k) =>
+            ({
+              shift: 2.5,
+              space: 7,
+              tab: 1.5,
+              caps: 1.8,
+              delete: 2,
+              enter: 2.2,
+              cmd: 1.5,
+            })[k] || 1,
+        );
+      const unit = 990 / widths.reduce((a, b) => a + b);
+      let x = 17;
+      keys.forEach((k, i) => {
+        const w = unit * widths[i],
+          y = 94 + 150 * j;
+        if (k !== "_") {
+          c.fillStyle = "#24252a";
+          c.fillRect(x, y, w - 4, 133);
+          c.fillStyle = "#35363b";
+          c.beginPath();
+          c.ellipse(
+            x + w / 2 - 2,
+            y + 66,
+            Math.min(16, w * 0.39),
+            51,
+            0,
+            0,
+            Math.PI * 2,
+          );
+          c.fill();
+          c.fillStyle = "#eeeef2";
+          c.font = "46px Arial";
+          c.fillText(k === "space" ? "" : k, x + w / 2 - 2, y + 66, w - 9);
+        }
+        x += w;
+      });
+    });
+  }, 1024);
+  const keys = new T.Mesh(
+    new T.PlaneGeometry(0.464, 0.15),
+    new T.MeshStandardMaterial({ map, alphaTest: 0.4 }),
+  );
+  keys.rotation.x = -Math.PI / 2;
+  keys.position.y = 0.019;
+  kb.add(keys);
+  plate(kb, "MX KEYS", 0.181, 0.009, 0.0795, 0.043, 0, true);
+  const mouse = group(desk, 0.456, 0.821, 0.206);
+  mouse.rotation.y = -0.12;
+  ball(mouse, 0, 0.016, 0, 0.043, 0.016, 0.069, black);
+  ball(mouse, 0, 0.022, 0.006, 0.04, 0.027, 0.063, 0x24252a);
+  for (const sign of [-1, 1])
+    ball(mouse, sign * 0.017, 0.029, -0.028, 0.0165, 0.013, 0.034, 0x141419);
+  tube(mouse, 0, 0.041, -0.029, 0.009, 0.009, chrome).rotation.z = Math.PI / 2;
+  plate(mouse, "logi", 0, 0.049, 0.02, 0.024, 0, true).rotation.x = -1.46;
 }

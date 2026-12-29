@@ -336,10 +336,64 @@ export function display(g, x, y, z, w, h) {
     0,
   );
 }
-export function can(g, x, y, z, color = 0xbd302b) {
-  tube(g, x, y + 0.085, z, 0.05, 0.159, color);
-  for (const h of [0.007, 0.165]) tube(g, x, y + h, z, 0.048, 0.009, chrome);
-  ball(g, x + 0.012, y + 0.171, z, 0.016, 0.002, 0.009, 0x1b1914);
-  for (let i = 0; i < 3; i++)
-    tube(g, x, y + 0.052 + i * 0.012, z, 0.0504, 0.004, 0xf8ecde);
+export function can(g, x, y, z, kind, angle) {
+  const pepper = kind === "pepper";
+  const map = texture((c, n) => {
+    const oval = (x, y, w, h, color, tilt = 0) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.ellipse(x, y, w, h, tilt, 0, 2 * Math.PI);
+      c.fill();
+    };
+    c.fillStyle = pepper ? "#771126" : "#101119";
+    c.fillRect(0, 0, n, n);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    for (const u of [128, 384]) {
+      if (pepper) {
+        oval(u, 223, 95, 132, "#edc7ae", 0.24);
+        oval(u, 223, 92, 126, "#940f28", 0.24);
+        c.fillStyle = "white";
+        c.font = "italic bold 77px Georgia";
+        c.fillText("Dr", u - 10, 168, 80);
+        c.font = "italic bold 75px Georgia";
+        c.fillText("Pepper", u, 239, 152);
+        c.font = "bold 25px Arial";
+        c.fillText("Est. 1885", u, 301, 63);
+      } else {
+        oval(u, 213, 79, 162, "white");
+        oval(u, 213, 74, 153, "#0048bf");
+        oval(u, 157, 67, 97, "#e52a3c");
+        oval(u, 213, 79, 66, "white");
+        c.fillStyle = "#101118";
+        c.font = "900 58px Arial";
+        c.fillText("PEPSI", u, 216, 135);
+        c.fillStyle = "#a7e933";
+        c.fillRect(u - 128, 451, 256, 61);
+        c.fillStyle = "#142b0b";
+        c.font = "bold italic 40px Arial";
+        c.fillText("LIME", u, 481, 86);
+      }
+      c.fillStyle = pepper ? "#160e14" : "#101119";
+      c.fillRect(u - 128, 375, 256, 76);
+      c.fillStyle = "white";
+      c.font = "bold 36px Arial";
+      c.fillText("ZERO SUGAR", u, 413, 147);
+    }
+  });
+  const body = tube(
+    g,
+    x,
+    y + 0.084,
+    z,
+    0.044,
+    0.144,
+    new T.MeshStandardMaterial({ map, metalness: 0.22, roughness: 0.34 }),
+  );
+  body.rotation.y = angle - Math.PI / 2;
+  tube(g, x, y + 0.161, z, 0.044, 0.01, pepper ? 0x771126 : 0x101119, 0.038);
+  tube(g, x, y + 0.007, z, 0.037, 0.012, chrome, 0.044);
+  tube(g, x, y + 0.167, z, 0.039, 0.004, chrome);
+  ball(g, x + 0.012, y + 0.17, z, 0.013, 0.001, 0.008, 0x1b1914);
+  ball(g, x - 0.006, y + 0.171, z, 0.012, 0.0015, 0.008, 0xa8a9ad);
 }
