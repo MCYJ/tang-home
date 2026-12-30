@@ -1,22 +1,38 @@
 import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { group, box, texture } from "./art.js";
-import { plate } from "./fixtures.js";
 
 const velvet = 0x281f31,
-  trim = 0xd49d65;
+  trim = 0xc79340;
+const gold = new T.MeshStandardMaterial({
+  color: 0xc48e35,
+  roughness: 0.43,
+  metalness: 0.4,
+});
 export function jewelBox(parent) {
   const base = group(parent);
-  box(base, 0, 0.025, 0, 0.258, 0.05, 0.229, 0x185854, 0.01);
+  box(base, 0, 0.025, 0, 0.258, 0.05, 0.229, gold, 0.01);
   box(base, 0, 0.05, 0, 0.257, 0.003, 0.227, trim, 0.001);
   box(base, 0, 0.052, 0, 0.245, 0.008, 0.218, velvet, 0.004);
   const lid = group(base, 0, 0.053, -0.114);
-  box(lid, 0, 0.022, 0.114, 0.258, 0.045, 0.229, 0x195e58, 0.01);
+  box(lid, 0, 0.022, 0.114, 0.258, 0.045, 0.229, gold, 0.01);
   box(lid, 0, -0.001, 0.114, 0.24, 0.004, 0.21, velvet, 0.002);
-  plate(lid, "BVLGARI", 0, 0.045, 0.114, 0.119, 0, true).rotation.x =
-    -Math.PI / 2;
-  plate(lid, "BVLGARI", 0, -0.0035, 0.104, 0.109, 0, true).rotation.x =
-    Math.PI / 2;
+  for (const outside of [true, false]) {
+    const map = texture((ctx, n) => {
+      ctx.fillStyle = outside ? "#261b15" : "#e4be77";
+      ctx.font = "bold 91px Georgia";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("BVLGARI", n / 2, n / 2);
+    });
+    const stamp = new T.Mesh(
+      new T.PlaneGeometry(0.158, 0.158),
+      new T.MeshStandardMaterial({ map, alphaTest: 0.4 }),
+    );
+    stamp.position.set(0, outside ? 0.045 : -0.0035, 0.114);
+    stamp.rotation.x = outside ? -Math.PI / 2 : Math.PI / 2;
+    lid.add(stamp);
+  }
   box(base, 0, 0.048, 0.115, 0.036, 0.014, 0.004, trim, 0.002);
   return { base, lid };
 }
@@ -24,14 +40,77 @@ const studio = new T.Scene(),
   camera = new T.PerspectiveCamera(38, 1, 0.002, 4);
 const { base, lid } = jewelBox(studio);
 const metal = new T.MeshStandardMaterial({
-  color: 0xffbb98,
+  color: 0xf5f7ff,
   metalness: 1,
-  roughness: 0.195,
+  roughness: 0.15,
 });
 const display = group(base);
+// Each stone has a flat table, two staggered rows of crown facets and a pointed pavilion.
+function setDiamonds(gem, x) {
+  const vertices = [],
+    n = 8;
+  function facetRing(r, z, offset = 0) {
+    return Array.from({ length: n }, (_, i) => {
+      const a = ((i + offset) * 2 * Math.PI) / n;
+      return [r * Math.cos(a), r * Math.sin(a), z];
+    });
+  }
+  const table = facetRing(0.00115, 0.00112),
+    crown = facetRing(0.00181, 0.00068, 0.5),
+    edge = facetRing(0.00217, 0);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    vertices.push(
+      0,
+      0,
+      0.00112,
+      ...table[i],
+      ...table[j],
+      ...table[i],
+      ...crown[i],
+      ...table[j],
+      ...table[j],
+      ...crown[i],
+      ...crown[j],
+      ...crown[i],
+      ...edge[i],
+      ...edge[j],
+      ...crown[i],
+      ...edge[j],
+      ...crown[j],
+      ...edge[j],
+      ...edge[i],
+      0,
+      0,
+      -0.0018,
+    );
+  }
+  const cut = new T.BufferGeometry();
+  cut.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  cut.computeVertexNormals();
+  const stones = new T.InstancedMesh(
+    cut,
+    new T.MeshStandardMaterial({
+      color: 0xe9f2ff,
+      metalness: 0.92,
+      roughness: 0.057,
+      envMapIntensity: 2.15,
+    }),
+    32,
+  );
+  const mount = new T.Object3D();
+  for (let i = 0; i < stones.count; i++) {
+    const a = (i * 2 * Math.PI) / stones.count;
+    mount.position.set(x, 0.02382 * Math.sin(a), 0.02382 * Math.cos(a));
+    mount.rotation.set(-a, 0, i * 1.873);
+    mount.updateMatrix();
+    stones.setMatrixAt(i, mount.matrix);
+  }
+  gem.add(stones);
+}
 function necklace() {
-  const gem = group(display, 0, 0.077, 0.04);
-  gem.rotation.y = -0.32;
+  const gem = group(display, 0, 0.0805, 0.04);
+  gem.rotation.y = -0.74;
   const ring = (r, t, x) => {
     const mesh = new T.Mesh(new T.TorusGeometry(r, t, 28, 112), metal);
     mesh.rotation.y = Math.PI / 2;
@@ -39,13 +118,19 @@ function necklace() {
     gem.add(mesh);
   };
   // Open central barrel with two broad engraved flanges.
+  const barrel = new T.Mesh(
+    new T.CylinderGeometry(0.0176, 0.0176, 0.025, 96, 1, true),
+    metal,
+  );
+  barrel.rotation.z = Math.PI / 2;
+  gem.add(barrel);
   const points = [];
   for (let i = 0; i <= 192; i++) {
     const t = i / 192,
-      a = t * Math.PI * 6;
+      a = t * Math.PI * 4;
     points.push(
       new T.Vector3(
-        (t - 0.5) * 0.029,
+        (t - 0.5) * 0.022,
         0.018 * Math.cos(a),
         0.018 * Math.sin(a),
       ),
@@ -56,7 +141,7 @@ function necklace() {
       new T.TubeGeometry(
         new T.CatmullRomCurve3(points),
         192,
-        0.0044,
+        0.0049,
         20,
         false,
       ),
@@ -64,11 +149,11 @@ function necklace() {
     ),
   );
   for (const side of [-1, 1]) {
-    const x = side * 0.018;
+    const x = side * 0.0145;
     const shape = new T.Shape();
     shape.absarc(0, 0, 0.023, 0, Math.PI * 2);
     const hole = new T.Path();
-    hole.absarc(0, 0, 0.013, 0, Math.PI * 2, true);
+    hole.absarc(0, 0, 0.0067, 0, Math.PI * 2, true);
     shape.holes.push(hole);
     const band = new T.Mesh(
       new T.ExtrudeGeometry(shape, {
@@ -83,11 +168,12 @@ function necklace() {
     band.rotation.y = Math.PI / 2;
     band.position.x = x - 0.0025;
     gem.add(band);
-    ring(0.0218, 0.0006, x + side * 0.0031);
-    ring(0.014, 0.00055, x + side * 0.0031);
+    for (const edge of [-1, 1]) ring(0.02365, 0.00043, x + edge * 0.0027);
+    setDiamonds(gem, x);
+    ring(0.013, 0.00032, x + side * 0.0031);
     const map = texture((c, n) => {
-      c.font = "bold 53px Georgia";
-      c.fillStyle = "#602811";
+      c.font = "bold 63px Georgia";
+      c.fillStyle = "#373840";
       c.textAlign = "center";
       c.textBaseline = "middle";
       const letters = "BVLGARI • BVLGARI • ";
@@ -109,18 +195,18 @@ function necklace() {
   }
   const path = new T.CatmullRomCurve3(
     [
-      [-0.085, 0.057, -0.1],
-      [-0.062, 0.057, -0.022],
-      [-0.035, 0.06, 0.021],
-      [-0.018, 0.069, 0.034],
-      [0, 0.069, 0.04],
-      [0.018, 0.069, 0.046],
-      [0.038, 0.06, 0.043],
-      [0.063, 0.057, -0.006],
-      [0.084, 0.057, -0.1],
+      [-0.078, 0.058, -0.1],
+      [-0.047, 0.058, -0.042],
+      [-0.027, 0.071, 0.009],
+      [-0.017, 0.08, 0.024],
+      [0, 0.08, 0.04],
+      [0.017, 0.08, 0.056],
+      [0.027, 0.076, 0.059],
+      [0.042, 0.059, 0.022],
+      [0.072, 0.058, -0.1],
     ].map((p) => new T.Vector3(...p)),
   );
-  const link = new T.TorusGeometry(0.002, 0.0005, 9, 24);
+  const link = new T.TorusGeometry(0.002, 0.00069, 9, 24);
   link.scale(1.63, 1, 1);
   const chain = new T.InstancedMesh(link, metal, 86),
     dummy = new T.Object3D();
@@ -169,7 +255,7 @@ export function reveal(renderer, dt) {
     pm.dispose();
     studio.background = new T.Color(0x16101c);
     studio.add(new T.HemisphereLight(0xfff1e2, 0x9f849d, 1.02));
-    const light = new T.DirectionalLight(0xffdfb9, 1.65);
+    const light = new T.DirectionalLight(0xfffcfa, 1.65);
     light.position.set(1, 2, 1);
     studio.add(light);
   }
@@ -179,14 +265,15 @@ export function reveal(renderer, dt) {
   display.visible = lid.rotation.x < -0.41;
   camera.aspect = innerWidth / innerHeight;
   const dist =
-    T.MathUtils.lerp(0.58, 0.149, t) / Math.min(1, camera.aspect * 1.19);
-  const a = 0.43 + t * 0.37 + 0.06 * Math.sin(time * 0.84);
+    T.MathUtils.lerp(0.58, 0.135, t) / Math.min(1, camera.aspect * 1.19);
+  const a = 0.43 + t * 0.61 + 0.06 * Math.sin(time * 0.84);
   const focus = new T.Vector3(0, 0.05 + t * 0.026, 0.04 * t);
   camera.position
     .set(Math.sin(a) * 0.63, 0.72, Math.cos(a) * 0.63)
     .normalize()
     .multiplyScalar(dist)
     .add(focus);
+  camera.up.set(0, 1 - t, -t).normalize();
   camera.lookAt(focus);
   camera.updateProjectionMatrix();
   renderer.render(studio, camera);
