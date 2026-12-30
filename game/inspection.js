@@ -9,7 +9,15 @@ inset.add(lamp, new T.HemisphereLight(0xfffaf4, 0xfde5d6, 1.96));
 const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 12);
 const frame = document.querySelector("#inspection");
 let shown, copy, dismissed;
-frame.onclick = () => {
+frame.onclick = (e) => {
+  if (
+    e.target === frame &&
+    shown?.hinge.getObjectByName("letter") &&
+    !document.querySelector("#pickup").hidden
+  ) {
+    document.querySelector("#pickup").click();
+    return;
+  }
   dismissed = shown;
 };
 export function inspect(renderer, d) {
@@ -36,7 +44,7 @@ export function inspect(renderer, d) {
       o.material = o.material.clone();
       o.material.transparent = false;
       o.material.opacity = 1;
-      o.material.color.set(0xffffff);
+      if (o.material.vertexColors) o.material.color.set(0xffffff);
       o.material.depthWrite = true;
     });
     inset.add(copy);
@@ -45,6 +53,17 @@ export function inspect(renderer, d) {
   const hinge = copy.children[1];
   hinge.position.copy(d.hinge.position);
   hinge.rotation.copy(d.hinge.rotation);
+  for (const name of ["key", "letter"]) {
+    const original = d.hinge.getObjectByName(name);
+    if (!original) continue;
+    const item = hinge.getObjectByName(name);
+    item.visible = original.visible;
+    item.children.forEach((child, i) => {
+      const source = original.children[i].material;
+      child.material.color.copy(source.color);
+      child.material.emissiveIntensity = source.emissiveIntensity;
+    });
+  }
   const { left, bottom, width, height } = frame.getBoundingClientRect();
   const aspect = width / height;
   const focus = new T.Vector3(
@@ -60,13 +79,19 @@ export function inspect(renderer, d) {
   const bounds = new T.Box3()
     .setFromObject(copy.children[0])
     .applyMatrix4(camera.matrixWorldInverse);
+  if (d.hinge.getObjectByName("letter")) {
+    camera.position.set(0.08, 1.7, 0.62);
+    camera.lookAt(0, 0, 0.183);
+  }
   const vertical = Math.max(Math.abs(bounds.max.y), Math.abs(bounds.min.y));
   const horizontal = Math.max(Math.abs(bounds.max.x), Math.abs(bounds.min.x));
-  const half = Math.max(
-    vertical * 1.13,
-    (horizontal * 1.12) / aspect,
-    d.drawer ? d.depth * 0.72 : d.w * 0.53,
-  );
+  const half = d.hinge.getObjectByName("letter")
+    ? 0.265
+    : Math.max(
+        vertical * 1.13,
+        (horizontal * 1.12) / aspect,
+        d.drawer ? d.depth * 0.72 : d.w * 0.53,
+      );
   Object.assign(camera, {
     left: -aspect * half,
     right: aspect * half,

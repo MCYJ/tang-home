@@ -3,6 +3,7 @@ import * as T from "three";
 import { group, box, tube, ball, batch, scene, texture } from "./art.js";
 import { roomAt, clearanceChecks, radius, valid } from "./layout.js";
 
+import { secretDrawer, progress } from "./progress.js";
 export const compartments = [];
 const cream = 0xfaf7ed,
   dark = 0x373443,
@@ -179,18 +180,19 @@ function cabinet(
         );
       box(panel, 0, -0.026, -d, w - 0.077, h * 0.634, 0.023, color);
       box(panel, 0, h * 0.14, 0.028, w * 0.346, 0.032, 0.033, 0xb4a699);
-      for (let i = 0; i < 3; i++)
-        box(
-          panel,
-          0,
-          -h * 0.26 + h * 0.125 * i,
-          -d * 0.43,
-          w * 0.62,
-          h * 0.135,
-          d * 0.57,
-          colors[(i + compartments.length) % 5],
-          0.023,
-        );
+      if (name !== secretDrawer)
+        for (let i = 0; i < 3; i++)
+          box(
+            panel,
+            0,
+            -h * 0.26 + h * 0.125 * i,
+            -d * 0.43,
+            w * 0.62,
+            h * 0.135,
+            d * 0.57,
+            colors[(i + compartments.length) % 5],
+            0.023,
+          );
     } else if (style === "oven") {
       plate(panel, makes.oven, -0.031, -0.119, 0.031, 0.101, 0, true);
       for (let i = 0; i < 5; i++)
@@ -284,7 +286,11 @@ function cabinet(
     lid,
     open: false,
     progress: 0,
-    reach: drawer ? depth * 0.65 : lid || style === "oven" || y > 1.67 ? 0 : w,
+    reach: drawer
+      ? depth * 0.65
+      : lid || style === "mirror" || style === "oven" || y > 1.67
+        ? 0
+        : w,
   });
 }
 
@@ -318,7 +324,7 @@ export function buildStorage() {
   for (let i = 0; i < 5; i++) {
     const x = 5.16 + i * 0.48;
     if (i === 3)
-      for (let k = 0; k < 3; k++)
+      for (let k = 2; k >= 0; k--)
         cabinet(
           "주방",
           "주방 서랍 " + (k + 1) + "단",
@@ -410,25 +416,12 @@ export function buildStorage() {
   }
   cabinet(
     "화장실",
-    "세면대 하부장",
-    5.093,
-    0.39,
-    5.73,
-    0.61,
-    0.743,
-    0.453,
-    "cupboard",
-    -Math.PI / 2,
-    0x75a685,
-  );
-  cabinet(
-    "화장실",
     "거울 수납장",
     5.423,
-    1.595,
-    5.73,
-    0.646,
-    0.786,
+    1.755,
+    5.478,
+    0.961,
+    0.874,
     0.146,
     "mirror",
     -Math.PI / 2,
@@ -513,7 +506,8 @@ export function updateStorage(p, dt, active, s, c, overview, inside) {
     else d.hinge.rotation.y = -Math.PI * 0.5 * t;
     const visible =
       d.room !== "화장실" || roomAt(p.x, p.z) === "화장실" || overview;
-    d.frame.visible = inside || visible;
+    d.frame.visible =
+      (inside || visible) && (d.room !== "작은방" || progress.unlocked);
     const fade = (d.x - p.x) * s + (d.z - p.z) * c;
     const inFront =
       !inside &&

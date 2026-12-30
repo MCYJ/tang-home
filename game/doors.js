@@ -1,3 +1,5 @@
+import { locked, progress } from "./progress.js";
+import { notify, modalActive, hitItem } from "./quest.js";
 import { fabric } from "./surfaces.js";
 import { nearbyStorage, toggleStorage, updateStorage } from "./storage.js";
 import * as T from "three";
@@ -110,11 +112,18 @@ function choose(item, p) {
 }
 export function initDoors(player, camera, canvas) {
   function interact() {
+    if (modalActive()) return;
     const p = player.position;
     options(p);
     if (!choice) return;
     if (!choice.mesh) {
-      toggleDoor(choice, p);
+      if (locked(choice) && !progress.key) {
+        notify("작은방이 잠겨 있어요. 주방 서랍에서 열쇠를 찾아보세요.");
+        return;
+      }
+      const unlocking = locked(choice);
+      if (toggleDoor(choice, p) && unlocking)
+        notify("열쇠로 작은방을 열었어요.");
       return;
     }
     if (choice.progress !== Number(choice.open)) return;
@@ -130,6 +139,7 @@ export function initDoors(player, camera, canvas) {
     if (list.length) choose(list[(list.indexOf(choice) + 1) % list.length], p);
   };
   window.addEventListener("keydown", (e) => {
+    if (modalActive()) return;
     if (e.code === "KeyQ" && !e.repeat) cycle.click();
     if (e.code === "KeyE" && !e.repeat) interact();
   });
@@ -142,7 +152,7 @@ export function initDoors(player, camera, canvas) {
     )
       return;
     const list = options(player.position);
-    if (!list.length) return;
+
     ray.setFromCamera(
       new T.Vector2(
         (2 * e.clientX) / innerWidth - 1,
@@ -150,6 +160,7 @@ export function initDoors(player, camera, canvas) {
       ),
       camera(),
     );
+    if (hitItem(ray, list)) return;
     const targets = list.map(
       (d) => d.mesh || models.find((m) => m.d === d).mesh,
     );
@@ -182,23 +193,27 @@ export function updateDoors(p, dt, overview, s, c, inside) {
     const label =
       active.name +
       " · " +
-      (moving
-        ? active.open
-          ? "여는 중"
-          : "닫는 중"
-        : blocked
-          ? "한 걸음 물러나기"
-          : active.curtain
-            ? active.open
-              ? "치기"
-              : "걷기"
-            : active.mesh
+      (locked(active)
+        ? progress.key
+          ? "열쇠로 열기"
+          : "잠김"
+        : moving
+          ? active.open
+            ? "여는 중"
+            : "닫는 중"
+          : blocked
+            ? "한 걸음 물러나기"
+            : active.curtain
               ? active.open
-                ? "닫기"
-                : "열기"
-              : active.open
-                ? "문 닫기"
-                : "문 열기");
+                ? "치기"
+                : "걷기"
+              : active.mesh
+                ? active.open
+                  ? "닫기"
+                  : "열기"
+                : active.open
+                  ? "문 닫기"
+                  : "문 열기");
     if (text.textContent !== label) text.textContent = label;
   }
   for (const { d, panel, mesh } of models) {

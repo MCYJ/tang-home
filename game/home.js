@@ -1,3 +1,5 @@
+import { tiles, bathDetails, organize, wardrobe } from "./rooms.js";
+import { progress } from "./progress.js";
 import {
   officeChair,
   peripherals,
@@ -91,12 +93,15 @@ function floor(tile) {
     bumpScale: 0.0015,
   });
 }
+const bathTile = floor(true);
+bathTile.map.repeat.set(0.43, 0.43);
+bathTile.color.set(0x4a424a);
 const plank = floor(false),
   tile = floor(true);
 for (const [name, a, b, c, d] of rooms) {
   const mat =
     name === "화장실"
-      ? new T.MeshStandardMaterial({ map: tile.map, color: 0x6a6670 })
+      ? bathTile
       : ["베란다", "다용도실", "현관"].includes(name)
         ? tile
         : plank;
@@ -141,6 +146,21 @@ for (const [a, b, c, d, type] of walls) {
     box(g, 0.784, 0.46, 0.075, 0.088, 0.13, 0.016, white);
     tube(g, 0.784, 0.46, 0.086, 0.031, 0.009, 0x635f65).rotation.x =
       Math.PI / 2;
+  } else if (type && x === 8.9) {
+    box(g, 0, 0.604, 0, len, 0.89, 0.124, white);
+    box(g, 0, 2.389, 0, len, 0.243, 0.124, white);
+    box(g, 0, 1.659, 0, len, 1.225, 0.063, night);
+    for (const u of [-0.847, 0, 0.847])
+      box(g, u, 1.659, -0.057, 0.059, 1.265, 0.096, white);
+    for (const y of [1.06, 2.265])
+      box(g, 0, y, -0.059, len, 0.072, 0.153, white);
+    box(g, 0, 1.009, -0.1, len, 0.034, 0.176, cream);
+    const film = new T.MeshStandardMaterial({
+      color: white,
+      transparent: true,
+      opacity: 0.23,
+    });
+    box(g, 0.53, 1.613, -0.139, 0.46, 1.417, 0.009, film).rotation.z = 0.186;
   } else if (type) {
     box(g, 0, 1.31, 0, len, 2.32, 0.06, night);
     for (let i of [-1, 0, 1])
@@ -148,21 +168,7 @@ for (const [a, b, c, d, type] of walls) {
     for (let y of [0.25, 2.46]) box(g, 0, y, 0, len, 0.11, 0.19, cream);
   } else {
     box(g, 0, 1.34, 0, len, 2.34, 0.12, 0xf7f3ec);
-    if (a === 3.85 && b === 4.23) {
-      for (let i = 0; i < 5; i++)
-        for (let j = 0; j < 5; j++)
-          box(
-            g,
-            0.862 - i * 0.405,
-            0.465 + j * 0.438,
-            0.066,
-            0.397,
-            0.43,
-            0.018,
-            (i + j) % 2 ? 0xe2dace : 0xded6ce,
-            0.005,
-          );
-    }
+    tiles(g, x, z, side);
     box(g, 0, 2.49, 0, len, 0.105, 0.17, white);
     box(g, 0, 0.235, 0, len, 0.075, 0.145, white);
   }
@@ -313,6 +319,7 @@ function rack(x, z, w, rot = 0, tiers = 1) {
       coat(k, i, 0.89 + rand() * 0.38);
     }
   }
+  if (tiers === 2) wardrobe(g);
 }
 // Living room
 const nets = group(scene);
@@ -790,20 +797,10 @@ tube(sink, 0, 0.804, 0, 0.034, 0.012, chrome);
 
 tube(sink, 0.222, 0.968, 0, 0.027, 0.246, chrome);
 box(sink, 0.162, 1.013, 0, 0.163, 0.04, 0.044, chrome);
-box(sink, 0.212, 1.12, -0.365, 0.124, 0.026, 0.695, 0x211e29);
-for (let j = 0; j < 6; j++) {
-  const h = 0.109 + rand() * 0.104;
-  tube(sink, 0.192, 1.132 + h / 2, -0.626 + j * 0.092, 0.033, h, palette[j]);
-  tube(sink, 0.192, 1.145 + h, -0.626 + j * 0.092, 0.022, 0.031, white);
-}
-const shower = group(scene, 4.005, 0, 5.93);
-shower.rotation.y = -Math.PI / 2;
-tube(shower, 0, 1.19, 0, 0.021, 1.6, chrome);
-box(shower, 0, 1.98, -0.14, 0.046, 0.044, 0.3, dark);
-tube(shower, 0, 1.95, -0.28, 0.16, 0.049, dark);
+const shower = group(scene);
 const corner = group(scene, 4.134, 0, 6.225);
 block(4.134, 6.225, 0.409, 0.41);
-for (let y of [0.898, 1.527]) {
+for (let y of [1.418, 1.886]) {
   const tray = new T.Mesh(
     new T.CylinderGeometry(0.416, 0.416, 0.027, 32, 1, false, 0, Math.PI / 2),
     new T.MeshStandardMaterial({ color: 0x6f8288 }),
@@ -819,8 +816,7 @@ for (let y of [0.898, 1.527]) {
     tube(corner, x, y + h + 0.018, z, 0.028, 0.036, white);
   }
 }
-box(corner, 0.071, 0.683, -0.091, 0.203, 0.435, 0.058, 0xa4c6c3).rotation.y =
-  -0.785;
+bathDetails(shower, corner, sink, wc);
 // Clothes room and balcony
 rack(6.4, 5.55, 1.55, -Math.PI / 2, 2);
 const storage = item(8.179, 4.062, 1.183, 0.474, 1.698);
@@ -830,7 +826,7 @@ for (let x of [-0.546, 0.546])
 for (let j = 0; j < 5; j++) {
   box(storage, 0, 0.11 + j * 0.395, 0, 1.136, 0.035, 0.445, dark);
   for (let i = 0; i < 2; i++)
-    for (let k = 0; k < 4; k++)
+    for (let k = 0; k < (j === 3 && i === 1 ? 0 : j === 4 ? 2 : 4); k++)
       box(
         storage,
         i * 0.559 - 0.278,
@@ -843,40 +839,25 @@ for (let j = 0; j < 5; j++) {
         0.03,
       ).rotation.y = rand() * 0.195;
 }
-box(storage, -0.16, 1.106, 0.321, 0.598, 0.643, 0.143, white);
-for (let x of [-0.321, 0.007])
-  box(storage, x, 1.56, 0.295, 0.055, 0.309, 0.041, black);
-box(storage, -0.157, 1.709, 0.295, 0.351, 0.04, 0.04, black);
-box(storage, -0.159, 1.097, 0.399, 0.396, 0.059, 0.012, black).rotation.z =
-  0.33;
-
-for (let i = 0; i < 3; i++) {
-  item(7.18 + 0.56 * i, 6.07, 0.52, 0.58);
-}
-for (let i = 0; i < 6; i++)
-  box(
-    fixed,
-    7.78,
-    0.938 + i * 0.083,
-    6.062,
-    0.601,
-    0.093,
-    0.51,
-    [white, dark, 0x9999ac][i % 3],
-    0.043,
-  ).rotation.y = 0.12 * i;
-
+const piles = group(scene);
+for (let i = 0; i < 3; i++) block(7.18 + 0.56 * i, 6.07, 0.52, 0.58);
+block(8.624, 5.127, 0.39, 1.048);
+organize(storage, piles);
+batch(piles);
 for (let i = 0; i < 4; i++)
   plant(item(-1.23, 0.43 + i * 0.46, 0.37, 0.38), 0, 0, 0, 1 + rand() * 0.42);
 
 batch(fixed);
 for (const { g } of tall) batch(g);
 export function cutaway(x, z, overview, s, c, inside) {
+  piles.visible = progress.unlocked;
   nets.visible = inside || (x > 0.11 && !overview);
   kitchenControls.visible = inside || (!overview && x < 7.32 && s < 0);
   bathSwitch.visible = inside || (!overview && z < 4.38 && c < 0);
   if (inside) {
-    for (const obj of [...cuts, ...tall]) obj.g.visible = true;
+    for (const obj of [...cuts, ...tall])
+      obj.g.visible =
+        progress.unlocked || obj.x < 6 || obj.z < 3.7 || obj.side !== undefined;
     intercom.visible =
       hallMirror.visible =
       corner.visible =
@@ -905,6 +886,10 @@ export function cutaway(x, z, overview, s, c, inside) {
         : wall.z === 0
       : behind(wall.x, wall.z, wall.side);
   for (const { g, x: a, z: b, w, d, h } of tall) {
+    if (a >= 6 && b >= 3.7 && !progress.unlocked) {
+      g.visible = false;
+      continue;
+    }
     const depth = (a - x) * s + (b - z) * c;
     const lateral = (a - x) * c - (b - z) * s;
     g.visible =

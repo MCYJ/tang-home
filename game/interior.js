@@ -79,7 +79,7 @@ function shell() {
   for (const [x, z, w, d] of [
     [1.98, 1.55, 0.77, 0.71],
     [2, 4.77, 0.635, 0.623],
-    [4.654, 5.45, 0.31, 0.31],
+
     [7.62, 5.07, 0.47, 0.47],
     [5.18, 3.39, 0.235, 0.235],
     [8.17, 3.17, 0.197, 0.197],
@@ -106,13 +106,14 @@ function shell() {
     box(g, 2 + side * 1.8, 2.439, 1.55, 0.41, 0.136, 2.223, paint);
   }
   box(g, 6.01, 2.392, 1.975, 2.78, 0.21, 0.242, paint);
-  // Porcelain wall tiles and narrow grout joints.
-  for (let r = 0; r < 6; r++)
-    for (let i = 0; i < 4; i++) {
-      const y = 0.207 + r * 0.413;
-      box(g, 5.575, y, 4.76 + i * 0.47, 0.032, 0.409, 0.466, 0xe3dfda, 0.004);
-      box(g, 4.114 + i * 0.421, y, 6.417, 0.417, 0.409, 0.031, 0xdedbd5, 0.004);
-    }
+  // Recessed downlights and extractor grille above the shower.
+  for (const z of [4.826, 6.132]) {
+    tube(g, 4.65, 2.48, z, 0.096, 0.029, 0xd1d1cf);
+    tube(g, 4.65, 2.46, z, 0.078, 0.012, led);
+  }
+  box(g, 5.026, 2.481, 6.128, 0.291, 0.035, 0.278, 0xfafafa);
+  for (let j = 0; j < 12; j++)
+    box(g, 4.92 + j * 0.019, 2.462, 6.128, 0.009, 0.004, 0.214, 0x929394, 0);
   batch(g);
   return g;
 }
@@ -129,23 +130,26 @@ vec3 pointAt(vec2 st){
  vec4 q=inverseProjection*vec4(st*2.-1.,texture2D(depthMap,st).x*2.-1.,1.);
  return q.xyz/q.w;
 }
-float noise(vec2 xy){return fract(52.982*fract(dot(xy,vec2(.06711056,.00583715))));}
+
 void main(){
- vec3 p=pointAt(uv0);
- vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+ // Match depth texel centers even when the color buffer is upscaled.
+ vec2 st=(floor(uv0/pixel)+.5)*pixel;
+ vec3 p=pointAt(st);
+ vec3 dx=pointAt(st+vec2(pixel.x,0.))-p, lx=p-pointAt(st-vec2(pixel.x,0.));
+ vec3 dy=pointAt(st+vec2(0.,pixel.y))-p, ly=p-pointAt(st-vec2(0.,pixel.y));
+ vec3 n=normalize(cross(abs(dx.z)<abs(lx.z)?dx:lx,abs(dy.z)<abs(ly.z)?dy:ly));
  float ao=0.;
- float a=noise(gl_FragCoord.xy)*6.283185;
- vec2 dir=vec2(cos(a),sin(a));
+ vec2 dir=vec2(1.,0.);
  vec2 radius=vec2(inverseProjection[1][1]/inverseProjection[0][0],1.)*min(.25,.148/(-p.z*inverseProjection[1][1]));
  for(int i=0;i<20;i++){
   float t=(float(i)+.6)/20.;
   dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
-  vec3 v=pointAt(clamp(uv0+dir*radius*(t*t+.025),pixel,1.-pixel))-p;
+  vec3 v=pointAt(clamp(st+dir*radius*(t*t+.025),pixel,1.-pixel))-p;
   float l=length(v);
   ao+=max(0.,dot(n,v)/max(.001,l)-.066)*max(0.,1.-l*2.1);
  }
  vec3 col=texture2D(photo,uv0).rgb;
- col*=exp(-ao*.174);
+ col*=exp(-ao*.108);
  vec3 glare=vec3(0.);
  for(int i=0;i<9;i++){
   dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
@@ -157,7 +161,7 @@ void main(){
  col=mix(vec3(dot(col,vec3(.213,.715,.072))),col,.84);
  col=col*(1.+col*.205)/(1.+col*.82);
  col=pow(max(col,vec3(0.)),vec3(.528));
- gl_FragColor=vec4(col+(noise(gl_FragCoord.xy)-.5)*.011,1.);
+ gl_FragColor=vec4(col,1.);
 }`;
 // Share one reflection buffer. The pane in the current room receives a perspective-correct reflection.
 function mirrors(renderer) {
@@ -194,8 +198,8 @@ function mirrors(renderer) {
       }
       pane.rotation.y = Math.PI / 2;
     } else if (x > 3.85 && x < 5.65 && z > 4.45 && !bath.progress) {
-      pane.position.set(5.39, 1.592, 5.73);
-      pane.scale.set(0.583, 0.714, 1);
+      pane.position.set(5.39, 1.755, 5.478);
+      pane.scale.set(0.9, 0.816, 1);
       pane.rotation.y = -Math.PI / 2;
     } else if (x >= 3.85 && x < 7.4 && z < 4.4) {
       const m = mirrorPose;
@@ -224,8 +228,8 @@ export function interiorRenderer(renderer, eye) {
   spot.shadow.mapSize.set(1024, 1024);
   spot.shadow.camera.near = 0.15;
   spot.shadow.bias = -0.00045;
-  spot.shadow.normalBias = 0.008;
-  spot.shadow.radius = 5;
+  spot.shadow.normalBias = 0.013;
+  spot.shadow.radius = 0.8;
   fixtures.add(spot, spot.target);
   const fill = new T.PointLight(0xffebcb, 0.365, 1.98, 1.68);
   fill.position.set(6.09, 1.567, 0.535);
@@ -329,7 +333,7 @@ export function interiorRenderer(renderer, eye) {
       renderer.getDrawingBufferSize(size);
       const scale = Math.min(
         1,
-        (matchMedia("(pointer:coarse)").matches ? 1100 : 1500) /
+        (matchMedia("(pointer:coarse)").matches ? 1280 : 2048) /
           Math.max(size.x, size.y),
       );
       const w = Math.floor(size.x * scale),

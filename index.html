@@ -330,6 +330,186 @@
         }
       }
     </style>
+    <style>
+      [hidden] {
+        display: none !important;
+      }
+      #bag {
+        position: relative;
+      }
+      #bag b {
+        position: absolute;
+        right: -3px;
+        top: -4px;
+        background: #cb534b;
+        color: white;
+        border-radius: 100%;
+        width: 19px;
+        line-height: 19px;
+        font-size: 12px;
+      }
+      #notice,
+      #pickup {
+        position: fixed;
+        top: max(84px, calc(env(safe-area-inset-top) + 62px));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 6;
+        max-width: 90vw;
+        width: max-content;
+        text-align: center;
+        padding: 12px 21px;
+        border-radius: 26px;
+        font-size: 15px;
+        word-break: keep-all;
+      }
+      #notice {
+        background: #302128ee;
+        color: white;
+        pointer-events: none;
+      }
+      #pickup,
+      body.inside #pickup {
+        background: #fff2d1;
+        color: #743c32;
+        border: 2px solid #db9862;
+        font-weight: 700;
+      }
+      #pickup {
+        top: auto;
+        bottom: clamp(186px, 31vh, 246px);
+      }
+      @media (max-width: 760px) and (min-height: 500px) {
+        body:has(#inspection:not([hidden])) #notice {
+          top: max(220px, calc(env(safe-area-inset-top) + 195px));
+          font-size: 14px;
+        }
+      }
+      #story {
+        padding: 0;
+        border: 0;
+        background: none;
+        color: #593533;
+        overflow: visible;
+        width: min(86vw, 430px);
+        font: inherit;
+      }
+      #story::backdrop {
+        background: #160e18a8;
+        backdrop-filter: blur(5px);
+      }
+      #story section {
+        background: #fff7e9;
+        border-radius: 24px;
+        padding: 26px;
+        text-align: center;
+        box-shadow: 0 14px 60px #0c030835;
+        display: none;
+      }
+      #story[data-page="items"] #items,
+      #story[data-page="letter"] #letter {
+        display: block;
+      }
+      #story h2 {
+        font-size: 20px;
+        margin: 4px 0 22px;
+      }
+      #story #read,
+      #owned {
+        display: flex;
+        width: 100%;
+        font: inherit;
+        margin: 10px auto;
+        background: #f5e4cf;
+        color: #623a2f;
+        padding: 14px;
+        border-radius: 14px;
+        align-items: center;
+        justify-content: center;
+        box-shadow: none;
+      }
+      #story #letter {
+        background: linear-gradient(
+          180deg,
+          #fffaf0 49%,
+          #f1e5d5 50%,
+          #fff8e9 52%
+        );
+        border-radius: 5px;
+        animation: unfold 0.63s ease-out;
+        transform-origin: center;
+      }
+      #letter span {
+        color: #b64449;
+        font-size: 26px;
+      }
+      #letter p {
+        font: 600 clamp(18px, 4vw, 22px)/2.1 serif;
+        word-break: keep-all;
+        margin: 20px 0 30px;
+        text-align: left;
+      }
+      @keyframes unfold {
+        from {
+          transform: perspective(700px) rotateX(-87deg) scale(0.42);
+          opacity: 0;
+        }
+        to {
+          transform: perspective(700px) rotateX(0);
+        }
+      }
+      #story #dismiss {
+        position: absolute;
+        right: -10px;
+        top: -14px;
+        font-size: 25px;
+        width: 41px;
+        height: 41px;
+      }
+      #story[data-page="gift"] {
+        width: 100vw;
+        max-width: none;
+        height: 100dvh;
+        max-height: none;
+      }
+      #story[data-page="gift"]::backdrop {
+        background: none;
+        backdrop-filter: none;
+      }
+      #story[data-page="gift"] #dismiss {
+        right: 20px;
+        top: max(20px, env(safe-area-inset-top));
+      }
+      body:has([data-page="gift"][open]) > :not(canvas, dialog) {
+        visibility: hidden;
+      }
+      @media (max-width: 420px) {
+        header {
+          gap: 5px;
+          left: 9px;
+          right: 9px;
+        }
+        header button {
+          width: 38px;
+          height: 38px;
+          flex-shrink: 0;
+        }
+        #loc {
+          font-size: 14px;
+          padding: 0 9px;
+          white-space: nowrap;
+        }
+      }
+      @media (max-height: 480px) {
+        #pickup {
+          bottom: 42%;
+          left: 75%;
+        }
+        #letter p {
+          margin: 5px;
+        }
+      }
+    </style>
   </head>
   <body>
     <header>
@@ -343,6 +523,11 @@
           /></svg
         ><span id="room">거실</span>
       </div>
+      <button id="bag" aria-label="인벤토리" title="인벤토리 (B)">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 8h16l1 13H3L4 8ZM8 10V6a4 4 0 0 1 8 0v4" /></svg
+        ><b hidden>0</b>
+      </button>
       <button id="view" title="1인칭 / 캐릭터 시점 (V)" aria-label="시점 전환">
         <svg viewBox="0 0 24 24">
           <path d="M2 12Q12-3 22 12Q12 27 2 12Z" />
@@ -372,6 +557,21 @@
     ><button id="inspection" aria-label="내부 확대 화면 닫기" hidden>
       <span>×</span></button
     ><button id="action" hidden><kbd>E</kbd><span></span></button>
+    <div id="notice" hidden role="status"></div>
+    <button id="pickup" hidden></button>
+    <dialog id="story" aria-label="인벤토리">
+      <section id="items">
+        <h2>인벤토리</h2>
+        <p id="empty">찾은 물건을 여기에 보관해요.</p>
+        <button id="read" hidden>✉　편지 다시 읽기</button>
+        <p id="owned" hidden>⚿　작은방 열쇠</p>
+      </section>
+      <section id="letter">
+        <span>♥</span>
+        <p>태경아 안녕? 나 영준이야. 용케도 찾았구나? 호호호</p>
+      </section>
+      <button id="dismiss" aria-label="닫기">×</button>
+    </dialog>
     <footer>
       <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><b>이동</b><i></i
       ><span id="hint">드래그로 둘러보기</span> <kbd>V</kbd><b>시점</b><i></i

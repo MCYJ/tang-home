@@ -1,3 +1,4 @@
+import { locked, progress } from "./progress.js";
 // Metres, with +z toward the bedrooms. Bounds are shared by floors and navigation.
 export const rooms = [
   ["거실", 0, 0, 4, 3.1],
@@ -139,6 +140,10 @@ export function blockedByDoor(d, x, z) {
 }
 export function toggleDoor(d, p) {
   if (!d || d.progress !== Number(d.open) || inSweep(d, p.x, p.z)) return false;
+  if (locked(d)) {
+    if (!progress.key) return false;
+    progress.unlocked = true;
+  }
   d.open = !d.open;
   return true;
 }

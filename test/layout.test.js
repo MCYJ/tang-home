@@ -1,3 +1,4 @@
+import { progress, take } from "../game/progress.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -71,7 +72,10 @@ test("high-speed movement cannot pass walls or furniture", () => {
     assert.ok(valid(p.x, p.z) && check(p));
   }
 });
-test("each door opens, blocks during travel and never closes on a person", () => {
+test("each door opens, blocks during travel and never closes on a person", (t) => {
+  t.after(() =>
+    Object.assign(progress, { key: false, letter: false, unlocked: false }),
+  );
   for (const d of doors) {
     const x = d.x + (d.side ? 0 : d.length / 2),
       z = d.z + (d.side ? d.length / 2 : 0);
@@ -83,6 +87,16 @@ test("each door opens, blocks during travel and never closes on a person", () =>
     if (d.name === "현관 커튼") p.x = 7.01;
     assert.ok(valid(p.x, p.z), d.name);
     assert.equal(nearestDoor(p), d, d.name);
+    if (d.name === "작은방") {
+      take("key");
+      assert.equal(progress.key, false);
+      assert.equal(toggleDoor(d, p), false);
+      take("letter");
+      take("key");
+      assert.equal(progress.unlocked, false);
+      assert.equal(toggleDoor(d, { x, z }), false);
+      assert.equal(progress.unlocked, false);
+    }
     assert.ok(!valid(x, z));
     assert.ok(toggleDoor(d, p));
     stepDoors(0.13);

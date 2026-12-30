@@ -1,4 +1,12 @@
 import { interiorRenderer } from "./interior.js";
+import {
+  modalActive,
+  questFrame,
+  showBag,
+  closeModal,
+  drawGift,
+  glowing,
+} from "./quest.js";
 import { inspect } from "./inspection.js";
 import { initDoors, updateDoors } from "./doors.js";
 import * as T from "three";
@@ -76,6 +84,15 @@ turn.onclick = () => {
   else goal += Math.PI / 2;
 };
 onkeydown = (e) => {
+  if (e.code === "Escape") {
+    closeModal();
+    return;
+  }
+  if (e.code === "KeyB" && !e.repeat && !modalActive()) {
+    showBag();
+    return;
+  }
+  if (modalActive()) return;
   if (e.code === "KeyV" && !e.repeat) switchView();
   if (e.code === "KeyM" && !e.repeat) map.click();
   if (e.code === "KeyR" && !e.repeat) turn.click();
@@ -200,7 +217,15 @@ for (const event of [
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.065);
   const inside = first && !overview;
-  if (keys.size || stick || look || !inside) wake();
+  if (modalActive()) {
+    keys.clear();
+    look = null;
+    if (stick) release();
+    drawGift(renderer, dt);
+    wake();
+    return;
+  }
+  if (keys.size || stick || look || !inside || glowing()) wake();
   if (inside && performance.now() - lastActivity > 1550 && lastActivity !== 0)
     return;
   if (first) zoom = overview ? 1 : 0;
@@ -245,6 +270,7 @@ function frame() {
   if (room.textContent !== label) room.textContent = label;
   cutaway(p.x, p.z, zoom > 0.5, s, c, inside);
   const selected = updateDoors(p, dt, zoom > 0.5, s, c, inside);
+  questFrame(p, overview, inside, s, c, selected);
   sun.visible = ground.visible = !inside;
   renderer.shadowMap.enabled = !inside;
   if (inside) {
