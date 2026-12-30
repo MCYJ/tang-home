@@ -2,43 +2,112 @@ import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { group, box, texture } from "./art.js";
 
-const velvet = 0x281f31,
-  trim = 0xc79340;
-const gold = new T.MeshStandardMaterial({
-  color: 0xc48e35,
-  roughness: 0.43,
-  metalness: 0.4,
+function finish(color, metalness, roughness) {
+  const grain = texture((ctx, n) => {
+    let seed = 17;
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, n, n);
+    ctx.fillStyle = "#21150d10";
+    for (let i = 0; i < 80000; i++) {
+      seed = (seed * 16807) % 2147483647;
+      ctx.fillRect(seed % n, (seed >> 10) % n, 1, 1);
+    }
+  });
+  return new T.MeshStandardMaterial({
+    map: grain,
+    color,
+    metalness,
+    roughness,
+  });
+}
+const champagne = finish(0x796c62, 0.33, 0.46);
+const cushion = finish(0xa78c72, 0.04, 0.73);
+const velvet = finish(0x733808, 0, 0.96);
+const foil = new T.MeshStandardMaterial({
+  color: 0xbb7c34,
+  metalness: 0.82,
+  roughness: 0.26,
 });
+function monogram(g, y, z, angle) {
+  const map = texture((ctx, n) => {
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "62px Georgia";
+    for (const [i, char] of [..."BVLGARI"].entries())
+      ctx.fillText(char, n / 2 + (i - 3) * 63, n / 2);
+  });
+  const stamp = new T.Mesh(
+    new T.PlaneGeometry(0.129, 0.107),
+    new T.MeshStandardMaterial({
+      map,
+      color: 0xc9843a,
+      emissive: 0x472708,
+      alphaTest: 0.3,
+      metalness: 0.48,
+      roughness: 0.32,
+    }),
+  );
+  stamp.position.set(0, y, z);
+  stamp.rotation.x = angle;
+  g.add(stamp);
+}
+function star(lid) {
+  const faces = [];
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4;
+    const point = (a, r, y) => [r * Math.sin(a), y, r * Math.cos(a)];
+    for (const s of [-1, 1])
+      faces.push(
+        0,
+        -0.006,
+        0,
+        ...point(angle, 0.029, -0.001),
+        ...point(angle + (s * Math.PI) / 8, 0.008, 0),
+      );
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(faces, 3));
+  geo.computeVertexNormals();
+  const badge = new T.Mesh(geo, foil);
+  foil.side = T.DoubleSide;
+  badge.position.set(0, 0.0058, 0.123);
+  lid.add(badge);
+}
 export function jewelBox(parent) {
   const base = group(parent);
-  box(base, 0, 0.025, 0, 0.258, 0.05, 0.229, gold, 0.01);
-  box(base, 0, 0.05, 0, 0.257, 0.003, 0.227, trim, 0.001);
-  box(base, 0, 0.052, 0, 0.245, 0.008, 0.218, velvet, 0.004);
-  const lid = group(base, 0, 0.053, -0.114);
-  box(lid, 0, 0.022, 0.114, 0.258, 0.045, 0.229, gold, 0.01);
-  box(lid, 0, -0.001, 0.114, 0.24, 0.004, 0.21, velvet, 0.002);
-  for (const outside of [true, false]) {
-    const map = texture((ctx, n) => {
-      ctx.fillStyle = outside ? "#261b15" : "#e4be77";
-      ctx.font = "bold 91px Georgia";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("BVLGARI", n / 2, n / 2);
-    });
-    const stamp = new T.Mesh(
-      new T.PlaneGeometry(0.158, 0.158),
-      new T.MeshStandardMaterial({ map, alphaTest: 0.4 }),
+  box(base, 0, 0.028, 0, 0.253, 0.056, 0.25, champagne, 0.002);
+  box(base, 0, 0.056, 0, 0.237, 0.001, 0.234, velvet, 0.0004);
+  const lid = group(base, 0, 0.062, -0.125);
+  box(lid, 0, 0.024, 0.125, 0.253, 0.03, 0.25, champagne, 0.002);
+  box(lid, 0, 0.009, 0.125, 0.231, 0.006, 0.229, cushion, 0.003);
+  for (const s of [-1, 1]) {
+    box(base, s * 0.123, 0.058, 0, 0.007, 0.006, 0.25, champagne, 0.0007);
+    box(base, 0, 0.058, s * 0.122, 0.24, 0.006, 0.006, champagne, 0.0007);
+    box(lid, s * 0.123, 0.005, 0.125, 0.007, 0.012, 0.25, champagne, 0.0007);
+    box(
+      lid,
+      0,
+      0.005,
+      0.125 + s * 0.122,
+      0.24,
+      0.012,
+      0.006,
+      champagne,
+      0.0007,
     );
-    stamp.position.set(0, outside ? 0.045 : -0.0035, 0.114);
-    stamp.rotation.x = outside ? -Math.PI / 2 : Math.PI / 2;
-    lid.add(stamp);
   }
-  box(base, 0, 0.048, 0.115, 0.036, 0.014, 0.004, trim, 0.002);
+  box(base, 0, 0.061, -0.12, 0.234, 0.009, 0.012, cushion, 0.004);
+  monogram(lid, 0.0392, 0.125, -Math.PI / 2);
+  star(lid);
   return { base, lid };
 }
 const studio = new T.Scene(),
   camera = new T.PerspectiveCamera(38, 1, 0.002, 4);
 const { base, lid } = jewelBox(studio);
+const sleeve = group(studio, 0.276, 0.13, -0.141);
+sleeve.rotation.y = -0.29;
+box(sleeve, 0, 0, 0, 0.264, 0.26, 0.109, champagne, 0.003);
+monogram(sleeve, 0, 0.0547, 0);
 const metal = new T.MeshStandardMaterial({
   color: 0xf5f7ff,
   metalness: 1,
@@ -238,7 +307,7 @@ function necklace() {
     }),
   );
   m.rotation.x = -Math.PI / 2;
-  m.position.set(0, 0.0563, 0.04);
+  m.position.set(0, 0.0567, 0.04);
   display.add(m);
 }
 let time = 0;
@@ -260,16 +329,21 @@ export function reveal(renderer, dt) {
     studio.add(light);
   }
   time += dt;
-  const t = T.MathUtils.smootherstep(time, 1.1, 3.7);
-  lid.rotation.x = -1.83 * T.MathUtils.smootherstep(time, 0.28, 1.94);
+  const t = T.MathUtils.smootherstep(time, 2.26, 4.72);
+  lid.rotation.x = -1.74 * T.MathUtils.smootherstep(time, 0.28, 1.94);
   display.visible = lid.rotation.x < -0.41;
   camera.aspect = innerWidth / innerHeight;
   const dist =
-    T.MathUtils.lerp(0.58, 0.135, t) / Math.min(1, camera.aspect * 1.19);
-  const a = 0.43 + t * 0.61 + 0.06 * Math.sin(time * 0.84);
-  const focus = new T.Vector3(0, 0.05 + t * 0.026, 0.04 * t);
+    T.MathUtils.lerp(0.815, 0.135, t) /
+    Math.min(1, camera.aspect * (1.04 + t * 0.15));
+  const a = 0.135 + t * 0.905 + 0.06 * Math.sin(time * 0.84);
+  const focus = new T.Vector3(
+    0.126 * (1 - t),
+    0.115 - t * 0.039,
+    -0.041 + 0.081 * t,
+  );
   camera.position
-    .set(Math.sin(a) * 0.63, 0.72, Math.cos(a) * 0.63)
+    .set(Math.sin(a) * 0.63, 0.465 + 0.255 * t, Math.cos(a) * 0.63)
     .normalize()
     .multiplyScalar(dist)
     .add(focus);
